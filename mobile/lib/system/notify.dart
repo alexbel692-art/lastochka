@@ -215,8 +215,8 @@ Future<void> _onEvent(Event e) async {
       Diag.err('Уведомление: расшифровка', e);
     }
   }
-  // звонки показываются отдельно
-  if (ev.type.startsWith('m.call.')) return;
+  // звонки показываются отдельно; метка «звоню» для iPhone (ring.dart) — служебная
+  if (ev.type.startsWith('m.call.') || ev.type == 'app.lastochka.call.ring') return;
   final roomName = room.getLocalizedDisplayname();
   final sender = ev.senderFromMemoryOrFallback.calcDisplayname();
   String body;

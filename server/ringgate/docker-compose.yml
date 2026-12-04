@@ -1,0 +1,16 @@
+# Фильтр уведомлений iPhone (звонки через CallKit) — рядом с шлюзом Sygnal в сети web.
+# На сервере: /opt/push/ringgate/{ringgate.py,docker-compose.yml}; запуск: docker compose up -d
+services:
+  ringgate:
+    image: python:3.13-alpine
+    container_name: ringgate
+    restart: unless-stopped
+    command: ["python", "-u", "/app/ringgate.py"]
+    volumes:
+      - ./ringgate.py:/app/ringgate.py:ro
+    networks: [web]
+    read_only: true
+    mem_limit: 64m
+networks:
+  web:
+    external: true

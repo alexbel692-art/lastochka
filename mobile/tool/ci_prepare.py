@@ -145,6 +145,55 @@ def plist_fn(s):
 for plist in ('ios/Runner/Info.plist', 'macos/Runner/Info.plist'):
     if os.path.exists(plist):
         edit(plist, plist_fn)
+# --- iOS: уведомления Apple (APNs) — право aps-environment ---
+# В файле — development; при выгрузке в App Store Xcode сам ставит production по профилю распространения.
+if os.path.exists('ios/Runner.xcodeproj/project.pbxproj'):
+    if not os.path.exists('ios/Runner/Runner.entitlements'):
+        open('ios/Runner/Runner.entitlements', 'w', encoding='utf-8').write(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+            '<plist version="1.0">\n<dict>\n\t<key>aps-environment</key>\n\t<string>development</string>\n</dict>\n</plist>\n')
+        print('created ios/Runner/Runner.entitlements')
+    def ios_ent_fn(s):
+        if 'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements' in s:
+            return s
+        # только у самого приложения (не у RunnerTests)
+        return re.sub(r'(\n(\s*))(PRODUCT_BUNDLE_IDENTIFIER = [\w.]+;)(?=\n)',
+                      lambda m: m.group(0) if m.group(3).endswith('.RunnerTests;')
+                      else f'{m.group(1)}CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;{m.group(1)}{m.group(3)}', s)
+    edit('ios/Runner.xcodeproj/project.pbxproj', ios_ent_fn)
+
+# --- iOS: звонки в фоне и входящие через CallKit ---
+# voip — VoIP-уведомления (PushKit) будят Ласточку по входящему звонку; audio — разговор не прерывается,
+# когда Ласточку сворачивают или блокируют телефон.
+def bg_fn(s):
+    if '<key>UIBackgroundModes</key>' in s:
+        return s
+    i = s.rindex('</dict>')
+    return s[:i] + '\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>audio</string>\n\t\t<string>voip</string>\n\t</array>\n' + s[i:]
+if os.path.exists('ios/Runner/Info.plist'):
+    edit('ios/Runner/Info.plist', bg_fn)
+# Плагины регистрируются сразу при запуске приложения (а не когда появится окно): по входящему звонку iOS
+# запускает Ласточку в фоне без окна, и Dart должен заработать, чтобы ответ с экрана блокировки соединил звонок.
+# Flutter в этом случае запускает движок без окна, а окно потом подхватывает тот же движок.
+IOS_APP_DELEGATE = '''import Flutter
+import UIKit
+
+@main
+@objc class AppDelegate: FlutterAppDelegate {
+  override func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    // Создано tool/ci_prepare.py: плагины (и Dart) — сразу, в том числе при запуске в фоне по звонку
+    GeneratedPluginRegistrant.register(with: self)
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+}
+'''
+if os.path.exists('ios/Runner/AppDelegate.swift'):
+    edit('ios/Runner/AppDelegate.swift', lambda s: IOS_APP_DELEGATE)
+
 # macOS: все файлы, которые создаёт Ласточка (вложения из чатов), получают карантин Gatekeeper
 if os.path.exists('macos/Runner/Info.plist'):
     def quarantine_fn(s):

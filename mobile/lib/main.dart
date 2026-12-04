@@ -9,6 +9,7 @@ import 'package:matrix/encryption/utils/key_verification.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'calls/ring.dart';
 import 'calls/voip.dart';
 import 'calls/locked_call.dart';
 import 'chat/autodelete.dart';
@@ -156,6 +157,7 @@ Future<void> main(List<String> args) async {
   unawaited(Reminders.instance.init());
   switcherCoverWanted = () => screenProtect.value || AppLock.instance.enabled;
   await initDeviceGuard();
+  await CallKit.init();
   await Trust.instance.init();
   Trust.instance.onOwnIdentityReset = () => showSecurityNotification('Ключи вашего аккаунта сброшены', 'Если вы этого не делали — срочно смените пароль и проверьте «Мои сеансы». Устройства нужно будет подтвердить заново.');
   Trust.instance.onNewLogin = (name) => showSecurityNotification('Новый вход в ваш аккаунт', '$name. Если это не вы — завершите сеанс в «Настройки → Мои сеансы» и смените пароль.');

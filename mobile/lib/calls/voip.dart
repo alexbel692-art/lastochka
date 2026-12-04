@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../main.dart';
 import 'call_page.dart';
 import 'call_stats.dart';
+import 'ring.dart';
 import 'sounds.dart';
 import '../system/diag.dart';
 import '../system/desktop.dart';
@@ -141,7 +142,9 @@ class LastochkaVoip implements WebRTCDelegate {
     if (isDesktopOS) {
       await showMainWindow();
     }
-    if (!appVisible) await showCallNotification(session);
+    // iPhone: звонок, о котором уже сообщил CallKit, показывает система — своё уведомление не нужно
+    final byCallKit = CallKit.attach(session);
+    if (!appVisible && !byCallKit) await showCallNotification(session);
     session.onCallStateChanged.stream.listen((s) {
       if (s != CallState.kRinging) {
         clearCallNotification();
@@ -290,6 +293,8 @@ Future<void> startCall(BuildContext context, Room room, {required bool video}) a
   }
   try {
     ensureCanSend(room);
+    // метка «звоню» — до приглашения: по ней iPhone собеседника показывает звонок через CallKit (ring.dart)
+    await sendRing(room, video: video);
     final session = await voip.inviteToCall(room, video ? CallType.kVideo : CallType.kVoice);
     callActive.value = true;
     currentCall.value = session;
