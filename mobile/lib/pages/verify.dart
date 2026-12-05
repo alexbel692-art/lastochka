@@ -30,14 +30,14 @@ bool needsVerification() =>
 
 /// У аккаунта ещё нет секретной фразы — новый пользователь. Предлагаем придумать её сразу после входа,
 /// чтобы не забыть: без неё не подтвердить новое устройство и не вернуть переписку.
-/// Раньше экран появлялся, только если у аккаунта не было и подписи устройств; но Element при первом входе
+/// Раньше экран появлялся, только если у аккаунта не было и подписи устройств; но другой клиент при первом входе
 /// создаёт подпись сам, без фразы, — и тогда Ласточка фразу не предлагала (или просила несуществующую).
 bool needsSecuritySetup() {
   final enc = client.encryption;
   return enc != null && client.prevBatch != null && enc.ssss.defaultKeyId == null;
 }
 
-/// Подпись устройств уже есть (её создал Element), но фразы нет — ключи создаются заново.
+/// Подпись устройств уже есть (её создал другой клиент), но фразы нет — ключи создаются заново.
 bool get _signingWithoutPhrase => client.encryption?.crossSigning.enabled == true && client.encryption?.ssss.defaultKeyId == null;
 
 class VerifyGate extends StatefulWidget {
@@ -116,10 +116,10 @@ class _VerifyGateState extends State<VerifyGate> {
             'Ваши другие устройства пока не подтверждены — сравнение эмодзи с ними вход не подтвердит.\n\n'
             'Введите секретную фразу. Если её нет или она не подходит — нажмите «Забыли секретную фразу?»: '
             'переписка на других устройствах при этом останется, а после их подтверждения новой фразой появится и здесь.',
-          ),
+),
           actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Понятно'))],
-        ),
-      );
+),
+);
 
   /// «Забыли секретную фразу?» — новая фраза вместо старой, со сбросом ключей (после двух предупреждений).
   bool _resetting = false;
@@ -163,10 +163,10 @@ class _VerifyGateState extends State<VerifyGate> {
             'У вас есть подтверждённое устройство «$other», которое недавно было в сети. '
             'Нажмите «С другого устройства» и подтвердите вход там — секретная фраза не понадобится, переписка сохранится.\n\n'
             'Сброс ключей в Ласточке доступен, только если других подтверждённых устройств нет или они не заходили 14 дней.',
-          ),
+),
           actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Понятно'))],
-        ),
-      );
+),
+);
       return;
     }
     final first = await showDialog<bool>(
@@ -181,13 +181,13 @@ class _VerifyGateState extends State<VerifyGate> {
           'Подтвердите их новой фразой — тогда прежняя переписка появится и здесь, и на новых устройствах. '
           'Если таких устройств нет, прежняя переписка в защищённых чатах станет недоступна.\n\n'
           'Собеседники увидят, что ваши ключи сменились.',
-        ),
+),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
           TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Продолжить', style: TextStyle(color: Colors.redAccent))),
         ],
-      ),
-    );
+),
+);
     if (first != true || !mounted) return;
     final word = TextEditingController();
     final sure = await showDialog<bool>(
@@ -206,7 +206,7 @@ class _VerifyGateState extends State<VerifyGate> {
               enableIMEPersonalizedLearning: false,
               onChanged: (_) => set(() {}),
               decoration: const InputDecoration(hintText: 'СБРОСИТЬ'),
-            ),
+),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
@@ -214,11 +214,11 @@ class _VerifyGateState extends State<VerifyGate> {
               style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
               onPressed: word.text.trim().toUpperCase() == 'СБРОСИТЬ' ? () => Navigator.pop(d, true) : null,
               child: const Text('Сбросить'),
-            ),
+),
           ],
-        ),
-      ),
-    );
+),
+),
+);
     if (sure == true && mounted) {
       Diag.add('Сброс секретной фразы и ключей начат пользователем');
       setState(() {
@@ -320,14 +320,14 @@ class _VerifyGateState extends State<VerifyGate> {
                   'Нигде её не записывайте в телефоне — просто запомните. Восстановить её нельзя: без фразы старую переписку на новом устройстве не прочитать.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: hint),
-                ),
+),
                 if (!_resetting && _signingWithoutPhrase) ...[
                   const SizedBox(height: 8),
                   Text(
                     'Другие ваши устройства после этого попросят подтверждения — подтвердите их этой фразой.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: hint, fontSize: 13),
-                  ),
+),
                 ],
                 const SizedBox(height: 18),
                 TextField(
@@ -338,8 +338,8 @@ class _VerifyGateState extends State<VerifyGate> {
                   decoration: InputDecoration(
                     hintText: 'Секретная фраза',
                     suffixIcon: IconButton(icon: Icon(_show ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _show = !_show)),
-                  ),
-                ),
+),
+),
                 PhraseMeter(controller: _p1, login: client.userID?.localpart),
                 const SizedBox(height: 10),
                 TextField(
@@ -349,7 +349,7 @@ class _VerifyGateState extends State<VerifyGate> {
                   autocorrect: false,
                   onSubmitted: (_) => _runSetup(),
                   decoration: const InputDecoration(hintText: 'Повторите фразу'),
-                ),
+),
                 const SizedBox(height: 8),
                 Text('Не короче 12 символов, лучше 3–4 слова. Не используйте пароль от аккаунта.', style: TextStyle(color: hint, fontSize: 12.5)),
                 if (_setupError != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_setupError!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.redAccent))),
@@ -358,7 +358,7 @@ class _VerifyGateState extends State<VerifyGate> {
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                   onPressed: _setupRunning ? null : _runSetup,
                   child: _setupRunning ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : const Text('Сохранить фразу'),
-                ),
+),
                 const SizedBox(height: 14),
                 if (_resetting && !_partial)
                   TextButton(onPressed: _setupRunning ? null : () => setState(() => _resetting = false), child: const Text('Отмена — я вспомнил фразу'))
@@ -367,11 +367,11 @@ class _VerifyGateState extends State<VerifyGate> {
                 else
                   TextButton(onPressed: () => logout(context), child: const Text('Выйти из аккаунта', style: TextStyle(color: Colors.redAccent))),
               ]),
-            ),
-          ),
-        ),
-      ),
-    );
+),
+),
+),
+),
+);
   }
 
   @override
@@ -402,14 +402,14 @@ class _VerifyGateState extends State<VerifyGate> {
                     obscureText: true,
                     onSubmitted: (_) => _unlock(),
                     decoration: const InputDecoration(hintText: 'Секретная фраза'),
-                  ),
+),
                   if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Colors.redAccent))),
                   const SizedBox(height: 14),
                   FilledButton(
                     onPressed: _busy ? null : _unlock,
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                     child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : const Text('Подтвердить'),
-                  ),
+),
                   const SizedBox(height: 10),
                   if (skewMatters(_skew))
                     Container(
@@ -418,23 +418,23 @@ class _VerifyGateState extends State<VerifyGate> {
                       decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
                       child: Text('Часы этого устройства ${skewText(_skew!)} — подтверждение с другого устройства не пройдёт. $fixClockHint Секретной фразой подтвердить можно и так.',
                           style: TextStyle(color: Colors.orange.shade900, fontSize: 13)),
-                    ),
+),
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _otherDevice,
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                     icon: const Icon(Icons.devices_outlined),
                     label: const Text('С другого устройства'),
-                  ),
+),
                   const SizedBox(height: 10),
                   TextButton(onPressed: _busy ? null : _forgot, child: const Text('Забыли секретную фразу?')),
                   TextButton(onPressed: () => logout(context), child: const Text('Выйти из аккаунта', style: TextStyle(color: Colors.redAccent))),
                 ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+),
+),
+),
+),
+),
+);
   }
 }
 
@@ -454,8 +454,8 @@ Future<void> showVerificationDialog(BuildContext context, KeyVerification req, {
         context: context,
         barrierDismissible: false,
         builder: (_) => _VerificationDialog(req),
-      ),
-    );
+),
+);
   } on SendBlocked catch (e) {
     // шифрование чата не удалось обновить — проверку не начинаем (и отменяем запрос собеседника)
     unawaited(req.cancel('m.user').catchError((_) {}));
@@ -522,7 +522,7 @@ class _VerificationDialogState extends State<_VerificationDialog> {
                 'Принимайте, только если прямо сейчас сами входите в Ласточку на этом устройстве. '
                 'Подтверждённое устройство получит доступ ко всей вашей переписке.',
                 style: TextStyle(color: Colors.orange.shade800, fontSize: 13),
-              ),
+),
             ],
           ]);
           actions = [
@@ -550,7 +550,7 @@ class _VerificationDialogState extends State<_VerificationDialog> {
                     Text(e.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
                   ])),
               ],
-            ),
+),
           ]);
           actions = [
             TextButton(onPressed: () { req.rejectSas(); _close(); }, child: const Text('Не совпадают')),
@@ -613,7 +613,7 @@ class _CancelInfoState extends State<_CancelInfo> {
                   ? 'На этом устройстве часы ${skewText(_skew!)}. $fixClockHint'
                   : 'На этом устройстве часы в порядке — проверьте время на другом устройстве и что Ласточка там открыта.',
           style: TextStyle(fontSize: 13, color: skewMatters(_skew) ? Colors.orange.shade800 : Theme.of(context).hintColor),
-        ),
+),
         const SizedBox(height: 8),
         Text('Самый простой путь — подтвердить секретной фразой: другое устройство для этого не нужно.', style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
       ],

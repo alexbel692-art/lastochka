@@ -1,4 +1,4 @@
-// Прочтение в Element (отметка «основная лента», MSC3771) тоже даёт две галочки.
+// Прочтение в другом клиенте (отметка «основная лента», MSC3771) тоже даёт две галочки.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lastochka/chat/receipts.dart';
 import 'package:matrix/matrix.dart';
@@ -26,7 +26,7 @@ void main() {
     final r = otherReadReceipts(room);
     expect(r.keys, containsAll(['@old:test', '@element:test']));
     expect(r['@old:test']!.ts, 300);
-    expect(readByOthersSince(room, 450), isTrue); // прочитал только тот, кто в Element
+    expect(readByOthersSince(room, 450), isTrue); // прочитал только тот, кто в другом клиенте
     expect(readByOthersSince(room, 600), isFalse);
   });
 }

@@ -9,7 +9,6 @@ import '../calls/voip.dart';
 import '../system/media_clean.dart';
 import 'chat.dart';
 import 'people.dart';
-import 'qr.dart';
 import '../chat/autodelete.dart';
 import '../system/trust.dart';
 import 'verify.dart';
@@ -63,9 +62,9 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
               const SizedBox(height: 4),
               Text(label, style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.primary)),
             ]),
-          ),
-        ),
-      );
+),
+),
+);
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +78,7 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
         automaticallyImplyLeading: widget.onClose == null,
         title: Text(room.isDirectChat ? 'Профиль' : 'Информация'),
         actions: [if (widget.onClose != null) IconButton(tooltip: 'Закрыть', icon: const Icon(Icons.close_rounded), onPressed: widget.onClose)],
-      ),
+),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
@@ -90,8 +89,8 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                 customBorder: const CircleBorder(),
                 onTap: _canEdit(EventTypes.RoomAvatar) ? _changeAvatar : null,
                 child: Avatar(mxc: room.avatar, name: name, size: 110),
-              ),
-            ),
+),
+),
             const SizedBox(height: 12),
             InkWell(
               onTap: _canEdit(EventTypes.RoomName) ? _changeName : null,
@@ -99,13 +98,13 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                 Flexible(child: Text(name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600))),
                 if (_canEdit(EventTypes.RoomName)) Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.edit_outlined, size: 18, color: hint)),
               ]),
-            ),
+),
             const SizedBox(height: 4),
             Text(
               room.isDirectChat ? (room.encrypted ? '🔒 Защищённый чат' : 'Личный чат') : '${members.length} участн.${room.encrypted ? ' · 🔒 защищён' : ''}',
               textAlign: TextAlign.center,
               style: TextStyle(color: hint),
-            ),
+),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -117,7 +116,7 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                 _action(muted ? Icons.notifications_off_rounded : Icons.notifications_active_outlined, muted ? 'Без звука' : 'Звук вкл.', _notifyMenu),
                 _action(Icons.search_rounded, 'Медиа', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RoomMediaPage(room: room)))),
               ]),
-            ),
+),
             // уведомления — отдельной строкой, чтобы было видно сразу
             SwitchListTile(
               secondary: Icon(muted ? Icons.notifications_off_rounded : Icons.notifications_active_outlined, color: muted ? Colors.redAccent : hint),
@@ -129,7 +128,7 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
               }),
               value: !muted,
               onChanged: (v) => _setNotify(v ? PushRuleState.notify : PushRuleState.dontNotify),
-            ),
+),
             if (topic.isNotEmpty || _canEdit(EventTypes.RoomTopic)) ...[
               const Divider(),
               ListTile(
@@ -137,13 +136,13 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                 title: Text(topic.isEmpty ? 'Добавить описание' : topic),
                 subtitle: const Text('Описание'),
                 onTap: _canEdit(EventTypes.RoomTopic) ? _changeTopic : null,
-              ),
+),
             ],
             if (!room.isDirectChat) ...[
               if (_canEdit(EventTypes.RoomJoinRules))
                 SwitchListTile(
                   secondary: Icon(Icons.link, color: hint),
-                  title: const Text('Вход по ссылке и QR-коду'),
+                  title: const Text('Вход по ссылке'),
                   subtitle: const Text('Вступить сможет любой, у кого есть ссылка. Иначе — только по приглашению'),
                   value: room.joinRules == JoinRules.public,
                   onChanged: (v) async {
@@ -155,13 +154,8 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                       _toast('Не получилось');
                     }
                   },
-                ),
+),
               if (room.joinRules == JoinRules.public) ...[
-                ListTile(
-                  leading: Icon(Icons.qr_code_2, color: hint),
-                  title: const Text('QR-код группы'),
-                  onTap: () => showQr(context, name, roomLink(room), note: 'Отсканируйте в Ласточке, чтобы вступить'),
-                ),
                 ListTile(
                   leading: Icon(Icons.link_rounded, color: hint),
                   title: const Text('Скопировать ссылку-приглашение'),
@@ -170,7 +164,7 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                     await copySensitive(roomLink(room), clearAfter: const Duration(minutes: 5));
                     _toast('Ссылка скопирована');
                   },
-                ),
+),
               ],
               if (room.canChangeStateEvent(EventTypes.RoomPowerLevels))
                 ListTile(leading: Icon(Icons.tune_rounded, color: hint), title: const Text('Разрешения участников'), subtitle: const Text('Кто может писать, приглашать, менять название'), onTap: _permissions),
@@ -178,7 +172,7 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                 ListTile(leading: Icon(Icons.block, color: hint), title: const Text('Заблокированные'), onTap: _banned),
             ],
             const Divider(),
-            // разделы, как в Telegram и Element: каждый открывается сразу на своей вкладке
+            // разделы, как в Telegram: каждый открывается сразу на своей вкладке
             for (final (i, icon, title) in const [
               (0, Icons.photo_library_outlined, 'Медиа'),
               (1, Icons.insert_drive_file_outlined, 'Файлы'),
@@ -190,7 +184,7 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                 title: Text(title),
                 trailing: Icon(Icons.chevron_right_rounded, color: hint),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RoomMediaPage(room: room, initialTab: i))),
-              ),
+),
             if (room.isDirectChat && room.directChatMatrixID != null)
               Builder(builder: (context) {
                 final uid = room.directChatMatrixID!;
@@ -207,14 +201,14 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                           await verifyUser(context, uid);
                           if (mounted) setState(() {});
                         },
-                );
+);
               }),
             ListTile(
               leading: Icon(Icons.local_fire_department_outlined, color: roomTtl(room) > 0 ? Colors.deepOrange : hint),
               title: const Text('Автоудаление сообщений'),
               subtitle: Text(roomTtl(room) > 0 ? 'Новые сообщения исчезают через ${ttlText(roomTtl(room)).toLowerCase()}' : 'Выключено'),
               onTap: _ttlDialog,
-            ),
+),
             if (room.pinnedEventIds.isNotEmpty)
               ListTile(leading: Icon(Icons.push_pin_outlined, color: hint), title: Text('Закреплённых сообщений: ${room.pinnedEventIds.length}')),
             if (!room.isDirectChat) ...[
@@ -222,13 +216,13 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: Text('Участники', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
-              ),
+),
               if (room.canInvite)
                 ListTile(
                   leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12), child: Icon(Icons.person_add_alt, color: Theme.of(context).colorScheme.primary)),
                   title: Text('Пригласить', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
                   onTap: _invite,
-                ),
+),
               for (final u in members)
                 ListTile(
                   leading: Avatar(mxc: u.avatarUrl, name: u.calcDisplayname(), size: 42),
@@ -239,7 +233,7 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                   ]),
                   onTap: u.id == client.userID ? null : () => _member(u),
                   subtitle: u.powerLevel.level >= 100 ? const Text('администратор') : u.powerLevel.level >= 50 ? const Text('модератор') : null,
-                ),
+),
             ],
             const Divider(),
             ListTile(
@@ -254,8 +248,8 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                       TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
                       TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Да', style: TextStyle(color: Colors.redAccent))),
                     ],
-                  ),
-                );
+),
+);
                 if (ok != true) return;
                 try {
                   await room.leave();
@@ -265,12 +259,12 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
                   _toast('Не получилось');
                 }
               },
-            ),
+),
             const SizedBox(height: 24),
           ]),
-        ),
-      ),
-    );
+),
+),
+);
   }
 
   bool _canEdit(String type) => !room.isDirectChat && room.canChangeStateEvent(type);
@@ -286,8 +280,8 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('Отмена')),
           FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Сохранить')),
         ],
-      ),
-    );
+),
+);
   }
 
   Future<void> _changeName() async {
@@ -344,8 +338,8 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
           if (above && room.canKick) ListTile(leading: const Icon(Icons.person_remove_outlined, color: Colors.redAccent), title: const Text('Удалить из группы', style: TextStyle(color: Colors.redAccent)), onTap: () => Navigator.pop(c, 'kick')),
           if (above && room.canBan) ListTile(leading: const Icon(Icons.block, color: Colors.redAccent), title: const Text('Заблокировать', style: TextStyle(color: Colors.redAccent)), onTap: () => Navigator.pop(c, 'ban')),
         ]),
-      ),
-    );
+),
+);
     if (a == null || !mounted) return;
     try {
       switch (a) {
@@ -401,9 +395,9 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
             TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
             FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Сохранить')),
           ],
-        ),
-      ),
-    );
+),
+),
+);
     if (ok != true) return;
     for (final (t, ev, key, _) in items) {
       // не тронутые переключатели не меняем: особый уровень (например, 100 — только владелец) сохраняется
@@ -442,11 +436,11 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
               leading: Avatar(mxc: u.avatarUrl, name: u.calcDisplayname(), size: 40),
               title: Text(u.calcDisplayname()),
               trailing: TextButton(onPressed: () => Navigator.pop(c, u), child: const Text('Разблокировать')),
-            ),
+),
           const SizedBox(height: 8),
         ]),
-      ),
-    );
+),
+);
     if (who == null) return;
     try {
       await room.unban(who.id);
@@ -487,10 +481,10 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
               title: Text(title),
               trailing: room.pushRuleState == s ? Icon(Icons.check_rounded, color: Theme.of(c).colorScheme.primary) : null,
               onTap: () => Navigator.pop(c, s),
-            ),
+),
         ]),
-      ),
-    );
+),
+);
     if (st != null) await _setNotify(st);
   }
 
@@ -504,8 +498,8 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
             TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
             FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Да')),
           ],
-        ),
-      ) ==
+),
+) ==
       true;
 
   Future<void> _invite() async {
@@ -540,12 +534,12 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
             child: Text('Новые сообщения будут исчезать у всех участников через выбранное время после отправки. Если на сервере включён срок хранения, он тоже будет стирать историю чата старше этого времени.',
                 style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13.5)),
-          ),
+),
           for (final (ms, t) in ttlOptions)
             RadioListTile<int>(value: ms, groupValue: cur, title: Text(t), onChanged: (x) => Navigator.pop(d, x)),
         ],
-      ),
-    );
+),
+);
     if (v == null || v == cur) return;
     try {
       await setRoomTtl(room, v);
@@ -555,4 +549,12 @@ class _RoomInfoPageState extends State<RoomInfoPage> {
       _toast('Нет прав менять настройки этого чата');
     }
   }
+}
+
+/// Ссылка-приглашение в группу (matrix.to): по адресу группы, если он есть, иначе по номеру чата.
+String roomLink(Room r) {
+  final alias = r.canonicalAlias;
+  final id = alias.isNotEmpty ? alias : r.id;
+  final via = client.userID?.domain;
+  return 'https://matrix.to/#/$id${alias.isEmpty && via != null ? '?via=$via' : ''}';
 }

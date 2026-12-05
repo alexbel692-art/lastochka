@@ -1,5 +1,5 @@
 // Уведомления о сообщениях и звонках на всех платформах.
-// Android: приложение держит связь с сервером через фоновую службу (как Element без Google),
+// Android: приложение держит связь с сервером через фоновую службу (как другие клиенты Matrix без Google),
 // поэтому уведомления и звонки приходят, даже когда Ласточка закрыта.
 // Windows/macOS: при закрытии окна Ласточка остаётся в трее/строке меню.
 import 'dart:io';
@@ -67,10 +67,10 @@ Future<void> initNotifications() async {
         macOS: const DarwinInitializationSettings(),
         windows: WindowsInitializationSettings(appName: 'Ласточка', appUserModelId: 'Lastochka.App', guid: 'b4d2c8f0-5e1a-4c3b-9a7d-6f2e1d0c9b8a'),
         linux: const LinuxInitializationSettings(defaultActionName: 'Открыть'),
-      ),
+),
       onDidReceiveNotificationResponse: (r) => _handle(r.actionId ?? '', r.payload ?? ''),
       onDidReceiveBackgroundNotificationResponse: notificationBackgroundHandler,
-    );
+);
     // уведомление, по которому приложение было запущено
     final launch = await _fln.getNotificationAppLaunchDetails();
     final r = launch?.notificationResponse;
@@ -248,11 +248,11 @@ Future<void> _onEvent(Event e) async {
           subText: unread > 1 ? '$unread новых' : null,
           groupKey: 'lastochka.messages',
           color: const Color(0xFF3390EC),
-        ),
+),
         iOS: DarwinNotificationDetails(threadIdentifier: room.id),
         macOS: DarwinNotificationDetails(threadIdentifier: room.id),
-      ),
-    );
+),
+);
   } catch (err) {
     Logs().w('[Ласточка] уведомление не показано', err);
   }
@@ -304,11 +304,11 @@ Future<void> showCallNotification(CallSession call) async {
             AndroidNotificationAction('decline', 'Отклонить', cancelNotification: true),
             AndroidNotificationAction('answer', 'Ответить', showsUserInterface: true, cancelNotification: true),
           ],
-        ),
+),
         iOS: const DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
         macOS: const DarwinNotificationDetails(),
-      ),
-    );
+),
+);
   } catch (e) {
     Logs().w('[Ласточка] уведомление о звонке не показано', e);
   }
@@ -347,8 +347,8 @@ Future<void> showSecurityNotification(String title, String body) async {
         android: AndroidNotificationDetails('security', 'Безопасность', channelDescription: 'Новые входы в аккаунт', importance: Importance.high, priority: Priority.high),
         iOS: DarwinNotificationDetails(),
         macOS: DarwinNotificationDetails(),
-      ),
-    );
+),
+);
   } catch (_) {}
 }
 
@@ -389,7 +389,7 @@ Future<bool> scheduleReminderNotification(int id, DateTime at, String roomId, St
       scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
       notificationDetails: _reminderDetails,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-    );
+);
     return true;
   } catch (e) {
     Logs().w('[Ласточка] напоминание не поставлено', e);

@@ -152,7 +152,7 @@ Future<DatabaseApi> _openDatabase() async {
     return factory.openDatabase(
       path,
       options: OpenDatabaseOptions(version: 1, onConfigure: (db) => helper.applyPragmaKey(db)),
-    );
+);
   }
 
   Future<DatabaseApi> init() async => MatrixSdkDatabase.init(
@@ -161,7 +161,7 @@ Future<DatabaseApi> _openDatabase() async {
         maxFileSize: 10 * 1000 * 1000,
         fileStorageLocation: cache.uri,
         deleteFilesAfterDuration: Duration(days: await fileKeepDays()),
-      );
+);
 
   // отметка «база создана этой версией»: только старую базу (Android до 0.4) можно пересоздать
   final marker = File('$path.v2');
@@ -312,7 +312,7 @@ class LastochkaClient extends Client {
 
   /// События звонков из синхронизации — без СВОИХ приглашений, отправленных с другого устройства.
   /// Модуль Matrix отличает свои события только по номеру устройства, а у событий в чате его нет:
-  /// звонок с телефона показывался как входящий на всех ваших компьютерах. Element такие приглашения
+  /// звонок с телефона показывался как входящий на всех ваших компьютерах. Другие клиенты такие приглашения
   /// тоже не считает входящими. Ответ, отбой и прочие свои события модуль и так пропускает.
   @override
   late final CachedStreamController<List<BasicEventWithSender>> onCallEvents = _OwnInviteFilter(this);
@@ -413,11 +413,11 @@ Future<Client> createClient() async {
     // Вошедший по украденному паролю ключей не получит, пока не подтвердит вход: секретной фразой
     // или с другого устройства (там показывается, какое устройство просит, и предупреждение).
     // В Ласточке сброс ключей («Забыли фразу?») недоступен, пока у владельца есть активное подтверждённое
-    // устройство; другие программы (Element) так не проверяют — там защита только паролем и тревогой на устройствах.
+    // устройство; другие программы так не проверяют — там защита только паролем и тревогой на устройствах.
     shareKeysWith: ShareKeysWith.crossVerifiedIfEnabled,
     nativeImplementations: NativeImplementationsIsolate(compute, vodozemacInit: () => vod.init()),
     logLevel: kReleaseMode ? Level.warning : Level.info,
-  );
+);
   // «Показывать, когда я в сети» выключено — с первой же синхронизации сервер видит вас «не в сети»
   if ((await SharedPreferences.getInstance()).getBool('privacy.online') == false) client.syncPresence = PresenceType.offline;
   await client.init(waitForFirstSync: false);

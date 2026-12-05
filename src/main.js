@@ -448,7 +448,7 @@ $('#input').addEventListener('keydown', e => {
   else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); acPick(AC.idx); }
   else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); acClose(); }
 }, true);
-// упоминания в отправляемом сообщении — как в Element (m.mentions + ссылка matrix.to)
+// упоминания в отправляемом сообщении — как в других клиентах Matrix (m.mentions + ссылка matrix.to)
 function applyMentions(content, text){
   const used = S.mentions.filter(m => text.includes(m.name));
   S.mentions = [];
@@ -610,7 +610,7 @@ async function fillIfShort(room){
     await older(room);
   }
 }
-// Предупреждение о смене ключей собеседника — как в Element: если у человека сменилась
+// Предупреждение о смене ключей собеседника — как в других клиентах Matrix: если у человека сменилась
 // «личность» шифрования (новый вход без подтверждения, сброс ключей или подмена), показываем
 // плашку. Если он был подтверждён — это тревога: подтверждение надо отозвать или пройти заново.
 let idBarAt = 0, idBarRoom = '';
@@ -1283,7 +1283,7 @@ function linkRisks(url, shown){
     const hit = list.find(k => sk === k || sk.endsWith('.' + k) || reg === k || (reg.length > 5 && lev(reg, k) === 1));
     if (hit) out.push(`Адрес «${uni}» очень похож на «${hit}», но это другой сайт`);
   }
-  if (u.protocol === 'http:' && !out.length) {} // обычный http не пугаем, Element тоже не пугает
+  if (u.protocol === 'http:' && !out.length) {} // обычный http не пугаем, другие клиенты тоже не пугают
   return out;
 }
 async function safeOpen(url, shown){
@@ -1527,7 +1527,7 @@ async function refreshCryptoState(){
   schedule();
   if (S.cstate.verified && S.initialDone) setTimeout(autoKeySync, 1500);
 }
-// Как в Element: без подтверждения новый вход дальше не пускаем (только подтвердить, сбросить или выйти)
+// Как в других клиентах Matrix: без подтверждения новый вход дальше не пускаем (только подтвердить, сбросить или выйти)
 function renderGate(){
   const st = S.cstate || {}, g = $('#vgate');
   const need = S.initialDone && st.ready && st.hasCS && !st.verified;
@@ -1555,7 +1555,7 @@ function renderBanner(){
   b.hidden = false;
 }
 async function recoveryKeyFlow(){
-  const key = await modal({title:'Ключ восстановления', html:'<p>Введите ключ восстановления из Element (Security Key, 48 символов группами по 4). Если вы задавали секретную фразу, можно ввести её.</p>', input:'EsTc abcd 1234 …', buttons:[{label:'Отмена'}, {label:'Продолжить', value:true}]});
+  const key = await modal({title:'Ключ восстановления', html:'<p>Введите ключ восстановления (Security Key, 48 символов группами по 4). Если вы задавали секретную фразу, можно ввести её.</p>', input:'EsTc abcd 1234 …', buttons:[{label:'Отмена'}, {label:'Продолжить', value:true}]});
   if (!key) return;
   const c = crypto_(); if (!c) return;
   toast('Проверяем ключ…', true);
@@ -1574,7 +1574,7 @@ async function recoveryKeyFlow(){
   } finally { pendingKeyInput = null; }
 }
 // ---------- автоматическая подкачка ключей (чтобы не было «Не удалось расшифровать») ----------
-// Как в Element: если этот вход подтверждён и на сервере есть резервная копия ключей,
+// Как в других клиентах Matrix: если этот вход подтверждён и на сервере есть резервная копия ключей,
 // включаем её — тогда недостающие ключи для сообщений скачиваются сами, по мере надобности.
 // Плюс один раз за сеанс тихо подтягиваем всю копию, если в чатах есть нерасшифрованные сообщения.
 let keySyncDone = false, keySyncBusy = false;
@@ -1694,7 +1694,7 @@ function verifyFlow(req){
   req.on(EV_CHANGE, onChange);
   const selfV = req.isSelfVerification ?? req.otherUserId === S.userId;
   show(req.initiatedByMe
-    ? (selfV ? '<p>Откройте Element на устройстве, где вы уже вошли, и примите запрос на подтверждение. Затем сравните эмодзи.</p>' : '<p>Собеседнику отправлен запрос. Когда он примет его в своём приложении, сравните эмодзи — лучше голосом или при встрече.</p>')
+    ? (selfV ? '<p>Откройте Ласточку на устройстве, где вы уже вошли, и примите запрос на подтверждение. Затем сравните эмодзи.</p>' : '<p>Собеседнику отправлен запрос. Когда он примет его в своём приложении, сравните эмодзи — лучше голосом или при встрече.</p>')
     : '<p>Подключаемся…</p>');
   if (!req.initiatedByMe) req.accept().catch(e => toast('Ошибка: ' + (e.message || e)));
   onChange();
@@ -1733,7 +1733,7 @@ async function cryptoDialog(){
   }
   if (st.ready) buttons.push({label:strict ? 'Защищённый режим: выключить' : 'Защищённый режим: включить', value:'strict'});
   const v = await modal({title:'Шифрование', html:`<p>${esc(status)}</p>
-    <p style="font-size:13px">Защищённый режим ${strict ? '<b>включён</b>' : 'выключен'}: ${strict ? 'ключи от сообщений получают только устройства, подтверждённые их владельцами. Вход по украденному паролю переписку не откроет' : 'ключи получают все устройства собеседников, в том числе неподтверждённые, как в Element по умолчанию'}.</p>
+    <p style="font-size:13px">Защищённый режим ${strict ? '<b>включён</b>' : 'выключен'}: ${strict ? 'ключи от сообщений получают только устройства, подтверждённые их владельцами. Вход по украденному паролю переписку не откроет' : 'ключи получают все устройства собеседников, в том числе неподтверждённые, как в других клиентах Matrix по умолчанию'}.</p>
     <p style="font-size:13px">Это устройство: <code>${esc(S.deviceId)}</code></p>`, buttons});
   if (v === 'setup') setupEncryption();
   else if (v === 'key') recoveryKeyFlow();
@@ -1765,7 +1765,7 @@ async function myDevices(){
     const seen = d.last_seen_ts ? new Date(d.last_seen_ts).toLocaleString('ru-RU') : 'нет данных';
     rows.push(`<div class="chk"><span>${ok ? '✅' : '⚠️'}</span><div><b>${esc(d.display_name || 'Без названия')}</b>${d.device_id === S.deviceId ? ' — <i>это устройство</i>' : ''}<br><small>${esc(d.device_id)} · ${esc(seen)}${d.last_seen_ip ? ' · ' + esc(d.last_seen_ip) : ''}</small><br><small>${ok ? 'Подтверждено' : 'Не подтверждено'}</small></div></div>`);
   }
-  modal({title:'Мои устройства', html:`<p>Все входы в ваш аккаунт. Если видите незнакомое устройство, завершите его сеанс в Element (Настройки → Сеансы) и смените пароль.</p>${rows.join('')}`, buttons:[{label:'Закрыть', value:true}]});
+  modal({title:'Мои устройства', html:`<p>Все входы в ваш аккаунт. Если видите незнакомое устройство, завершите его сеанс и смените пароль.</p>${rows.join('')}`, buttons:[{label:'Закрыть', value:true}]});
 }
 async function securityCheck(){
   toast('Проверяем…', true);
@@ -1776,14 +1776,14 @@ async function securityCheck(){
   add(/^https:/i.test(S.hs) ? 'ok' : 'bad', (/^https:/i.test(S.hs) ? 'Соединение с сервером по HTTPS: ' : 'Соединение без HTTPS: ') + esc(S.hs));
   if (c) {
     const st = await c.getDeviceVerificationStatus(S.userId, S.deviceId).catch(() => null);
-    add(st?.crossSigningVerified ? 'ok' : 'warn', st?.crossSigningVerified ? 'Этот вход подтверждён кросс-подписью' : 'Этот вход не подтверждён — подтвердите его ключом восстановления или через Element');
+    add(st?.crossSigningVerified ? 'ok' : 'warn', st?.crossSigningVerified ? 'Этот вход подтверждён кросс-подписью' : 'Этот вход не подтверждён — подтвердите его ключом восстановления или с другого своего устройства');
     const csReady = await c.isCrossSigningReady?.().catch(() => false);
     add(csReady ? 'ok' : 'warn', csReady ? 'Кросс-подпись настроена' : 'Кросс-подпись не настроена на этом устройстве');
     const ssReady = await c.isSecretStorageReady?.().catch(() => false);
     add(ssReady ? 'ok' : 'warn', ssReady ? 'Ключ восстановления настроен' : 'Ключ восстановления не настроен или недоступен');
     const bv = await c.getActiveSessionBackupVersion?.().catch(() => null);
     add(bv ? 'ok' : 'warn', bv ? `Резервная копия ключей включена (версия ${esc(bv)})` : 'Резервная копия ключей не включена: при потере всех устройств старая переписка пропадёт');
-    add(strictOn() ? 'ok' : 'warn', strictOn() ? 'Защищённый режим: ключи получают только подтверждённые владельцами устройства' : 'Ключи получают и неподтверждённые устройства (как в Element). Включите защищённый режим');
+    add(strictOn() ? 'ok' : 'warn', strictOn() ? 'Защищённый режим: ключи получают только подтверждённые владельцами устройства' : 'Ключи получают и неподтверждённые устройства (как в других клиентах Matrix). Включите защищённый режим');
   }
   const joined = S.client.getRooms().filter(r => membership(r) === 'join' && !r.isSpaceRoom());
   const plain = joined.filter(r => !isEncrypted(r));
@@ -1805,7 +1805,7 @@ async function securityCheck(){
   } catch {}
   if (IS_ELECTRON) {
     add(S.secure.available ? 'ok' : 'bad', S.secure.available ? `Токен входа хранится зашифрованным (${esc(S.secure.backend)})` : 'Системное хранилище ключей недоступно — токен хранится без защиты');
-    add(S.secure.storeEncrypted ? 'ok' : 'warn', S.secure.storeEncrypted ? 'База ключей шифрования на диске зашифрована ключом из ' + esc(S.secure.backend) + ', как в Element Desktop'
+    add(S.secure.storeEncrypted ? 'ok' : 'warn', S.secure.storeEncrypted ? 'База ключей шифрования на диске зашифрована ключом из ' + esc(S.secure.backend) + ', как в других клиентах Matrix'
       : S.secure.legacy ? 'База ключей этого входа создана старой версией без шифрования. Проверьте резервную копию ключей (или сделайте экспорт), затем выйдите и войдите заново' : 'База ключей на диске не зашифрована');
     add('ok', 'Приложение изолировано: песочница, CSP, без webview и DevTools, защита от запуска с подменой кода (Electron Fuses)');
   } else add('warn', 'Веб-версия: ключи и токен хранятся в браузере без дополнительного шифрования. Надёжнее — приложение для Mac/Windows');
@@ -2242,7 +2242,7 @@ function renderPicker(){
   p.innerHTML = tabs + `<div class="pk-body">${st.packs.map((pk, pi) => {
     const items = Object.entries(pk.images).filter(([, img]) => isStickerImg(img));
     return `<div class="pk-h">${esc(pk.name)}</div><div class="pk-sgrid">${pk.own ? '<button class="pk-add" title="Добавить стикер из файла">＋</button>' : ''}${items.map(([sc, img]) => `<button class="pk-s" data-pack="${pi}" data-sc="${esc(sc)}" title="${esc(img.body || sc)}">${img.local ? `<img alt="" src="${esc(img.local)}">` : `<img alt="" data-mxc="${esc(img.url)}" data-thumb="256">`}</button>`).join('')}</div>`;
-  }).join('')}<div class="pk-note">Нажмите ＋, чтобы добавить картинку как стикер (PNG, WebP, GIF). Сохранить стикер или фото из чата можно через меню сообщения. Правый клик по своему стикеру удаляет его. Сами стикеры хранятся на сервере без шифрования, как в Element, но сообщение со стикером в зашифрованном чате шифруется.</div></div>`;
+  }).join('')}<div class="pk-note">Нажмите ＋, чтобы добавить картинку как стикер (PNG, WebP, GIF). Сохранить стикер или фото из чата можно через меню сообщения. Правый клик по своему стикеру удаляет его. Сами стикеры хранятся на сервере без шифрования, как в других клиентах Matrix, но сообщение со стикером в зашифрованном чате шифруется.</div></div>`;
   hydrate(p);
 }
 function insertAtCursor(text){
@@ -2460,7 +2460,7 @@ async function verifyCurrent(){
 }
 const BUILD_AT = typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : '';
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '';
-// Как в Element: старые версии со временем накапливают незакрытые уязвимости Electron/Chromium.
+// Как в других клиентах Matrix: старые версии со временем накапливают незакрытые уязвимости Electron/Chromium.
 const buildOld = () => BUILD_AT && Date.now() - new Date(BUILD_AT).getTime() > 60 * 864e5;
 function settingsDialog(){
   S.settingsNav = false;
@@ -2837,7 +2837,7 @@ async function profileDialog(){
   await refreshMe();
   const name = S.me.name || localpart(S.userId);
   const html = `<div class="info-top">${avatarHTML(S.me.avatar, S.userId, name, 96)}<div class="nm">${esc(name)}</div><div style="color:var(--muted);font-size:14px">${esc(S.userId)}</div></div>
-    <p style="font-size:13px">Имя и фото видят все, с кем вы переписываетесь. Фото профиля хранится на сервере без шифрования, как и в Element.</p>`;
+    <p style="font-size:13px">Имя и фото видят все, с кем вы переписываетесь. Фото профиля хранится на сервере без шифрования.</p>`;
   const buttons = [{label:'Изменить фото', value:'photo'}];
   if (S.me.avatar) buttons.push({label:'Удалить фото', value:'nophoto', danger:true});
   buttons.push({label:'Изменить имя', value:'name'}, {label:'Сменить пароль', value:'password'}, {label:'Закрыть'});
@@ -2931,7 +2931,7 @@ async function sessionsDialog(){
     closePanel();
     if (act === 'rename') {
       const d = devs.find(x => x.device_id === id);
-      const n = await modal({title:'Название сеанса', html:'<p>Название видно только вам — в списке сеансов здесь и в Element.</p>', input:'Название', value:d?.display_name || '', buttons:[{label:'Отмена'}, {label:'Сохранить', value:true}]});
+      const n = await modal({title:'Название сеанса', html:'<p>Название видно только вам — в списке сеансов здесь и в других приложениях.</p>', input:'Название', value:d?.display_name || '', buttons:[{label:'Отмена'}, {label:'Сохранить', value:true}]});
       if (n) { try { await S.client.setDeviceDetails(id, {display_name:n}); toast('Сеанс переименован'); } catch (e) { toast('Не удалось: ' + e.message); } }
       return sessionsDialog();
     }
@@ -2958,7 +2958,7 @@ function saveText(text, name){
 }
 async function exportKeys(){
   const c = crypto_(); if (!c) { toast('Шифрование не запущено'); return; }
-  const p1 = await modal({title:'Экспорт ключей', html:'<p>В файл попадут ключи для расшифровки всей вашей переписки. Он защищается паролем, который вы зададите. Файл можно импортировать сюда или в Element (Настройки → Безопасность → Импорт ключей).</p><p>Храните файл и пароль отдельно и в надёжном месте.</p>', input:'Пароль для файла (не короче 8 символов)', inputType:'password', buttons:[{label:'Отмена'}, {label:'Далее', value:true}]});
+  const p1 = await modal({title:'Экспорт ключей', html:'<p>В файл попадут ключи для расшифровки всей вашей переписки. Он защищается паролем, который вы зададите. Файл можно импортировать сюда или в другой клиент Matrix.</p><p>Храните файл и пароль отдельно и в надёжном месте.</p>', input:'Пароль для файла (не короче 8 символов)', inputType:'password', buttons:[{label:'Отмена'}, {label:'Далее', value:true}]});
   if (!p1) return;
   if (p1.length < 8) { toast('Пароль для файла должен быть не короче 8 символов'); return; }
   const p2 = await modal({title:'Повторите пароль', input:'Пароль для файла ещё раз', inputType:'password', buttons:[{label:'Отмена'}, {label:'Экспортировать', value:true}]});
@@ -2997,7 +2997,7 @@ async function importKeys(){
 // Без STUN/TURN устройство знает только свои внутренние адреса, и через интернет
 // звонок «висит на соединении». TURN вашего Synapse — основной путь; публичный STUN —
 // резервный, только с согласия (STUN-сервер узнаёт ваш внешний IP, но не звук/видео).
-// Маршруты для звонков — как в Element Classic: TURN, который выдаёт сервер Matrix (+ внешний TURN из calls.config.js, если задан);
+// Маршруты для звонков — как в других клиентах Matrix: TURN, который выдаёт сервер Matrix (+ внешний TURN из calls.config.js, если задан);
 // если сервер TURN не выдал — резервный STUN matrix.org (встроен в matrix-js-sdk).
 const XTURN = {servers:[], label:"", fetchedAt:0};
 async function loadExternalTurn(){
@@ -3210,7 +3210,7 @@ async function callSettings(){
         + (probe.some(r => r.ok) && !turnTests.some(t => t.relay) ? '<br><small>Приложение до сервера достаёт напрямую; звонки идут через посредника в приложении.</small>' : '')) : '')
     + (isMac && (!probe || !probe.some(r => r.ok)) && turnTests.some(t => !t.relay && /\/\/(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(t.url.replace(/^turns?:/, '//')))
       ? row(null, '<b>Mac может не пускать приложение в локальную сеть.</b> Откройте Системные настройки → Конфиденциальность и безопасность → <b>Локальная сеть</b> и включите «Ласточка» (если уже включена — выключите и включите снова: после каждой новой сборки macOS может сбрасывать разрешение). Затем перезапустите Ласточку.') : '')
-    + (rtc && rtc.length ? row(null, 'На сервере настроены звонки Element Call (' + esc(rtc.join(', ')) + '). Element звонит через них, а Ласточка — обычными звонками 1:1; для звонка в Element у собеседника должно быть включено «Разрешить резервный сервер для звонков».') : '')
+    + (rtc && rtc.length ? row(null, 'На сервере настроены групповые звонки (' + esc(rtc.join(', ')) + '). Ласточка звонит обычными звонками 1:1; если собеседник в другом клиенте Matrix, в нём должен быть разрешён резервный сервер для звонков.') : '')
     + (err ? row(false, 'Ошибка проверки: ' + esc(err)) : '') + '</details>';
   const srvT = S.serverTurn()[0];
   const v = await modal({title:'Звонки', html, buttons:[{label:'Проверить снова', value:'again'}, {label:'Закрыть'}]});
@@ -3248,7 +3248,7 @@ function offerFallback(d){
   d = d || {local:new Set(), remote:new Set(), remoteCount:0};
   let why;
   if (!d.remoteCount) why = '<b>От собеседника не пришло ни одного маршрута.</b> Его приложение не отправило данные для соединения — попросите собеседника обновить приложение и перезапустить его.';
-  else if (!d.remote.has('srflx') && !d.remote.has('prflx') && !d.remote.has('relay')) why = '<b>Собеседник знает только свой адрес в локальной сети.</b> Если он в Element — нужно включить «Разрешить резервный сервер для звонков» (Настройки → Голос и видео) и перезапустить Element. Если в Ласточке — обновить её до последней версии.';
+  else if (!d.remote.has('srflx') && !d.remote.has('prflx') && !d.remote.has('relay')) why = '<b>Собеседник знает только свой адрес в локальной сети.</b> Если у него другой клиент Matrix — нужно включить в нём резервный сервер для звонков и перезапустить его. Если в Ласточке — обновить её до последней версии.';
   else if (!d.local.has('srflx') && !d.local.has('relay')) why = '<b>У вас не нашёлся внешний адрес.</b> Вероятно, исходящий UDP закрыт сетью или VPN. Попробуйте другую сеть или отключите VPN.';
   else if (!d.local.has('relay') && !d.remote.has('relay')) why = '<b>Маршруты с обеих сторон есть, но NAT не пропустил прямое соединение</b> (строгий NAT — офисный шлюз или мобильный оператор). Такой звонок проходит только через ретранслятор TURN.';
   else why = '<b>Не удалось соединиться даже через ретранслятор.</b> Проверьте подключение к интернету у обоих.';
@@ -3257,7 +3257,7 @@ function offerFallback(d){
     buttons:[{label:'Проверка звонков', value:'d'}, {label:'Закрыть', value:true}]}).then(v => { if (v === 'd') callSettings(); });
 }
 
-/* ---------- звонки 1:1 (голос и видео), совместимые с Element Classic ---------- */
+/* ---------- звонки 1:1 (голос и видео), совместимые с другими клиентами Matrix ---------- */
 // Сигнализация — события m.call.* в чате (в зашифрованных чатах они шифруются),
 // звук и видео идут напрямую между устройствами по WebRTC (DTLS-SRTP),
 // при сложной сети — через TURN-сервер, который выдаёт ваш Synapse.
@@ -3755,7 +3755,7 @@ async function notifSettings(){
 
 /* ---------- session storage ---------- */
 // В приложении сессия и ключ базы шифрования хранятся через Связку ключей macOS / DPAPI Windows,
-// как в Element Desktop. В браузере (npm run dev) — запасной вариант через localStorage.
+// как в других клиентах Matrix. В браузере (npm run dev) — запасной вариант через localStorage.
 const SECURE = window.desktop?.secure || null;
 S.secure = {available:false, backend:'', legacy:false};
 async function loadSession(){
@@ -3802,7 +3802,7 @@ function patchVerificationDM(){
     let c = content;
     try { if (typeof c === 'string') c = JSON.parse(c); } catch { return orig(roomId, content); }
     if (c && typeof c === 'object' && !c.msgtype) {
-      c = {msgtype:'m.key.verification.request', body:(S.me.name || S.userId) + ' хочет подтвердить вашу личность. Ваше приложение не поддерживает подтверждение — откройте Element или Ласточку.', ...c};
+      c = {msgtype:'m.key.verification.request', body:(S.me.name || S.userId) + ' хочет подтвердить вашу личность. Ваше приложение не поддерживает подтверждение — откройте Ласточку.', ...c};
     }
     return orig(roomId, c);
   };
@@ -3890,7 +3890,7 @@ async function start(sess){
   $('#login').hidden = true; $('#app').hidden = false;
   splashText('Открываем хранилище ключей…');
   const client = sdk.createClient({baseUrl:S.hs, accessToken:S.token, userId:S.userId, deviceId:S.deviceId, cryptoCallbacks, timelineSupport:true,
-    // Звонки — как в Element Classic (createMatrixClient.ts): P2P разрешён, резервный STUN matrix.org
+    // Звонки — как в других клиентах Matrix: P2P разрешён, резервный STUN matrix.org
     // только если сервер не выдал TURN, и заранее собираем до 20 маршрутов при звонке.
     forceTURN:false, fallbackICEServerAllowed:true, iceCandidatePoolSize:20});
   S.client = client;
@@ -3914,7 +3914,7 @@ async function start(sess){
   } catch (e) {
     console.error(e);
     // Хранилище этого устройства не открывается. Создавать новые ключи под тем же устройством нельзя —
-    // сервер их не примет и подтверждение «зависнет». Как в Element: входим заново как новое устройство.
+    // сервер их не примет и подтверждение «зависнет». Как в других клиентах Matrix: входим заново как новое устройство.
     try { client.stopClient(); } catch {}
     await modal({title:'Нужно войти заново', html:'<p>Не удалось открыть локальное хранилище ключей этого устройства. Войдите ещё раз и подтвердите вход ключом восстановления — переписка восстановится из резервной копии.</p><p style="font-size:13px">Подробности: ' + esc(e.message || e) + '</p>', buttons:[{label:'Войти заново', value:true}]});
     try { await client.logout(true); } catch {}

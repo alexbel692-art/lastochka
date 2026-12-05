@@ -14,7 +14,6 @@ import '../chat/drafts.dart';
 import '../chat/global_search.dart';
 import '../chat/saved.dart';
 import 'people.dart';
-import 'qr.dart';
 import '../chat/formatting.dart';
 import '../chat/polls.dart';
 import '../chat/heroes.dart';
@@ -26,6 +25,7 @@ import '../widgets/avatar.dart';
 import '../widgets/login_banner.dart';
 import '../widgets/clock_banner.dart';
 import '../widgets/update_banner.dart';
+import '../calls/ring.dart' show ringType;
 import 'chat.dart';
 import 'home.dart' show ContactsPage, CallsPage;
 import 'settings.dart';
@@ -50,8 +50,10 @@ String previewText(Room room) {
     };
   } else if (isPollStart(ev)) {
     body = pollPreview(ev);
-  } else if (ev.type == EventTypes.CallInvite) {
-    body = '📞 Звонок';
+  } else if (ev.type.startsWith('m.call.') || ev.type.startsWith('org.matrix.call.') || ev.type == ringType) {
+    // последним событием бывает и служебное (отбой, данные соединения, метка «звоню») — пишем просто «звонок»
+    final video = ev.type == ringType ? ev.content['video'] == true : '${(ev.content['offer'] as Map?)?['sdp'] ?? ''}'.contains('m=video');
+    body = '📞 ${ev.senderId == client.userID ? 'Исходящий' : 'Входящий'}${video ? ' видеозвонок' : ' звонок'}';
   } else {
     body = memberText(ev) ?? '';
   }
@@ -312,11 +314,11 @@ class _ChatsPageState extends State<ChatsPage> {
                       onChanged: (v) => set(() => v == true ? sel.add(r.id) : sel.remove(r.id)),
                       secondary: Avatar(mxc: r.avatar, name: r.getLocalizedDisplayname(), size: 36),
                       title: Text(r.getLocalizedDisplayname(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
+),
                 ]),
-              ),
+),
             ]),
-          ),
+),
           actions: [
             if (f != null) TextButton(onPressed: () => Navigator.pop(d, null), child: const Text('Отмена')),
             if (f != null)
@@ -327,14 +329,14 @@ class _ChatsPageState extends State<ChatsPage> {
                   if (_folder == 'f:${f.id}') setState(() => _folder = 'all');
                 },
                 child: const Text('Удалить папку', style: TextStyle(color: Colors.redAccent)),
-              )
+)
             else
               TextButton(onPressed: () => Navigator.pop(d, null), child: const Text('Отмена')),
             FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Сохранить')),
           ],
-        ),
-      ),
-    );
+),
+),
+);
     if (ok != true || name.text.trim().isEmpty) return;
     final list = userFolders();
     final id = f?.id ?? DateTime.now().millisecondsSinceEpoch.toRadixString(36);
@@ -361,11 +363,11 @@ class _ChatsPageState extends State<ChatsPage> {
               value: f.rooms.contains(room.id),
               title: Text(f.name),
               onChanged: (_) => Navigator.pop(c, f.id),
-            ),
+),
           ListTile(leading: const Icon(Icons.create_new_folder_outlined), title: const Text('Новая папка'), onTap: () => Navigator.pop(c, '+')),
         ]),
-      ),
-    );
+),
+);
     if (pick == null) return;
     if (pick == '+') return _editFolder(UserFolder('${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}', '', [room.id]));
     final f = list.firstWhere((x) => x.id == pick);
@@ -373,7 +375,7 @@ class _ChatsPageState extends State<ChatsPage> {
     await saveFolders(list);
   }
 
-  /// Новый чат, как в Telegram: сразу список людей, сверху — «Новая группа», «Найти группу», QR.
+  /// Новый чат, как в Telegram: сразу список людей, сверху — «Новая группа» и «Найти группу».
   Future<void> _newChat() async {
     final r = await pickPeople(
       context,
@@ -382,15 +384,9 @@ class _ChatsPageState extends State<ChatsPage> {
       actions: [
         const PickerAction(Icons.group_add_outlined, 'Новая группа', 'group'),
         const PickerAction(Icons.travel_explore, 'Найти группу', 'join'),
-        if (canScanQr) const PickerAction(Icons.qr_code_scanner, 'Сканировать QR-код', 'qr'),
       ],
-    );
+);
     if (r == null || !mounted) return;
-    if (r.action == 'qr') {
-      final v = await scanQr(context);
-      if (v != null && mounted) await openMatrixLink(context, v);
-      return;
-    }
     if (r.action != null) return _newChatOf(r.action!);
     if (r.ids.isNotEmpty) await _create(() => client.startDirectChat(r.ids.first, enableEncryption: true), 'dm');
   }
@@ -437,8 +433,8 @@ class _ChatsPageState extends State<ChatsPage> {
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('Отмена')),
           FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Готово')),
         ],
-      ),
-    );
+),
+);
   }
 
   void _toast(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
@@ -454,8 +450,8 @@ class _ChatsPageState extends State<ChatsPage> {
             TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отклонить')),
             FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Вступить')),
           ],
-        ),
-      );
+),
+);
       if (ok == null) return;
       if (!ok) return room.leave();
       await room.join();
@@ -488,11 +484,11 @@ class _ChatsPageState extends State<ChatsPage> {
             leading: Icon(isArchived(room) ? Icons.unarchive_outlined : Icons.archive_outlined),
             title: Text(isArchived(room) ? 'Вернуть из архива' : 'В архив'),
             onTap: () => Navigator.pop(c, 'archive'),
-          ),
+),
           ListTile(leading: const Icon(Icons.logout, color: Colors.redAccent), title: const Text('Покинуть чат', style: TextStyle(color: Colors.redAccent)), onTap: () => Navigator.pop(c, 'leave')),
         ]),
-      ),
-    );
+),
+);
     try {
       switch (a) {
         case 'call' || 'video':
@@ -541,7 +537,7 @@ class _ChatsPageState extends State<ChatsPage> {
         },
         // фокус всегда внутри — иначе сочетания не доходят, пока ни на что не нажали
         child: Focus(focusNode: _kbFocus, autofocus: true, child: child),
-      );
+);
 
   /// Открыть соседний чат в текущем списке (с учётом папки и поиска).
   void _step(int d) {
@@ -577,7 +573,7 @@ class _ChatsPageState extends State<ChatsPage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
           child: ClipRRect(borderRadius: BorderRadius.circular(18), child: SizedBox(width: listW - 12, child: _leftPane(context))),
-        ),
+),
         Expanded(
           child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
@@ -585,11 +581,11 @@ class _ChatsPageState extends State<ChatsPage> {
           borderRadius: BorderRadius.circular(18),
           // чат не выбран — просто обои с узором, без надписи
           child: sel == null || sel.membership != Membership.join ? const ChatWallpaper() : _chatPane(sel),
-          ),
-          ),
-        ),
+),
+),
+),
       ]),
-      );
+);
     });
   }
 
@@ -602,7 +598,7 @@ class _ChatsPageState extends State<ChatsPage> {
           _leftTab == 1 ? ContactsPage(onOpen: (r) => _open(r)) : const SizedBox.shrink(),
           _leftTab == 2 ? CallsPage(onOpen: (r) => _open(r)) : const SizedBox.shrink(),
         ]),
-      ),
+),
       NavigationBar(
         height: 62,
         selectedIndex: _leftTab,
@@ -620,7 +616,7 @@ class _ChatsPageState extends State<ChatsPage> {
           NavigationDestination(icon: Icon(Icons.call_outlined), selectedIcon: Icon(Icons.call_rounded), label: 'Звонки'),
           NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Настройки'),
         ],
-      ),
+),
     ]);
   }
 
@@ -646,8 +642,8 @@ class _ChatsPageState extends State<ChatsPage> {
                   hintText: 'Поиск',
                   isDense: true,
                   suffixIcon: _q.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(_q.clear)),
-                ),
-              )
+),
+)
             : _Header(me: _me, onEdit: _settings),
         actions: [
           IconButton(
@@ -663,7 +659,7 @@ class _ChatsPageState extends State<ChatsPage> {
                 _msgTimer?.cancel();
               }
             }),
-          ),
+),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(46),
@@ -694,9 +690,9 @@ class _ChatsPageState extends State<ChatsPage> {
                         side: _folder == id ? BorderSide.none : BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.4)),
                         shape: const StadiumBorder(),
                         onSelected: (_) => setState(() => _folder = id),
-                      ),
-                    ),
-                  ),
+),
+),
+),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
                   child: Tooltip(
@@ -710,9 +706,9 @@ class _ChatsPageState extends State<ChatsPage> {
                       side: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.4)),
                       shape: const StadiumBorder(),
                       onPressed: () => _editFolder(),
-                    ),
-                  ),
-                ),
+),
+),
+),
               ]);
               // немного папок — всё в одну строку (чуть уменьшается, если тесно); много — листаются
               if (folders.length <= 6) {
@@ -720,9 +716,9 @@ class _ChatsPageState extends State<ChatsPage> {
               }
               return SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 8), child: row);
             }),
-          ),
-        ),
-      ),
+),
+),
+),
       floatingActionButton: FloatingActionButton(onPressed: _newChat, tooltip: 'Новый чат', child: const Icon(Icons.edit_outlined)),
       body: Column(children: [
         const UpdateBanner(),
@@ -746,7 +742,7 @@ class _ChatsPageState extends State<ChatsPage> {
                             if (_msgSearching) const Padding(padding: EdgeInsets.only(left: 10), child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))),
                             if (!_msgSearching && _msgHits.isEmpty) Padding(padding: const EdgeInsets.only(left: 10), child: Text('не найдено', style: TextStyle(color: hint))),
                           ]),
-                        );
+);
                       }
                       final h = _msgHits[k - 1];
                       final rn = h.room.getLocalizedDisplayname();
@@ -758,13 +754,13 @@ class _ChatsPageState extends State<ChatsPage> {
                         ]),
                         subtitle: Text('${h.event.senderId == client.userID ? 'Вы' : h.event.senderFromMemoryOrFallback.calcDisplayname()}: ${h.text.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis),
                         onTap: () => _open(h.room, jumpTo: h.event.eventId),
-                      );
+);
                     }
                     if (i == rooms.length) {
                       return Padding(
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
                         child: Text('Люди на сервере', style: TextStyle(color: accent, fontWeight: FontWeight.w600)),
-                      );
+);
                     }
                     if (i > rooms.length) {
                       final p = _people[i - rooms.length - 1];
@@ -774,7 +770,7 @@ class _ChatsPageState extends State<ChatsPage> {
                         title: Text(pn, style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: const Text('Написать сообщение'),
                         onTap: () => _openPerson(p),
-                      );
+);
                     }
                     final r = rooms[i];
                     final saved = isSaved(r);
@@ -801,7 +797,7 @@ class _ChatsPageState extends State<ChatsPage> {
                       shape: _wide ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)) : null,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       minVerticalPadding: 6,
-                      // приглашение от незнакомца: аватар не загружаем, если так настроено (как в Element)
+                      // приглашение от незнакомца: аватар не загружаем, если так настроено (как в других клиентах Matrix)
                       leading: saved
                           ? const SavedAvatar()
                           : Avatar(mxc: r.membership == Membership.invite && !MediaPolicy.inviteAvatars ? null : r.avatar, name: name, size: 54),
@@ -825,11 +821,11 @@ class _ChatsPageState extends State<ChatsPage> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(color: tHint, fontSize: 15),
-                                  )
+)
                                 : typing.isNotEmpty
                                 ? Text(r.isDirectChat ? 'печатает…' : '${typing.first.calcDisplayname()} печатает…', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: tAccent))
                                 : Text(previewText(r), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: tHint, fontSize: 15)),
-                          ),
+),
                           if (r.isFavourite && unread == 0) Icon(Icons.push_pin, size: 16, color: tHint),
                           // вас упомянули — «@», как в Telegram; заметен и в чате без звука
                           if (r.highlightCount > 0)
@@ -840,7 +836,7 @@ class _ChatsPageState extends State<ChatsPage> {
                               alignment: Alignment.center,
                               decoration: BoxDecoration(color: sel ? Colors.white : tAccent, shape: BoxShape.circle),
                               child: Text('@', style: TextStyle(color: sel ? Theme.of(context).colorScheme.primary : Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.1)),
-                            ),
+),
                           if (unread > 0 || r.membership == Membership.invite)
                             Container(
                               margin: const EdgeInsets.only(left: 6),
@@ -848,19 +844,19 @@ class _ChatsPageState extends State<ChatsPage> {
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                               decoration: BoxDecoration(color: sel ? Colors.white : muted ? tHint.withValues(alpha: 0.6) : tAccent, borderRadius: BorderRadius.circular(12)),
                               child: Text(unread > 0 ? '$unread' : '•', textAlign: TextAlign.center, style: TextStyle(color: sel ? Theme.of(context).colorScheme.primary : Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                            ),
+),
                         ]),
-                      ),
+),
                       onTap: () => _open(r),
                       onLongPress: () => _menu(r),
-                    ),
-                    ),
-                    );
+),
+),
+);
                   },
-                ),
-        ),
+),
+),
       ]),
-    );
+);
   }
 
 }
@@ -886,14 +882,14 @@ class _Header extends StatelessWidget {
               child: GestureDetector(
                 onTap: () => showAvatarViewer(context, s.data?.avatarUrl, name, onEdit: onEdit),
                 child: Avatar(mxc: s.data?.avatarUrl, name: name, size: 40),
-              ),
-            ),
-          ),
+),
+),
+),
           const SizedBox(width: 12),
           Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600))),
         ]);
       },
-    );
+);
   }
 }
 
@@ -957,8 +953,8 @@ class _QuickSwitchState extends State<_QuickSwitch> {
                 onSubmitted: (_) {
                   if (hits.isNotEmpty) Navigator.pop(context, hits[_sel]);
                 },
-              ),
-            ),
+),
+),
             if (hits.isEmpty)
               Padding(padding: const EdgeInsets.all(16), child: Text('Ничего не найдено', style: TextStyle(color: Theme.of(context).hintColor)))
             else
@@ -973,12 +969,12 @@ class _QuickSwitchState extends State<_QuickSwitch> {
                       title: Text(r.getLocalizedDisplayname(), maxLines: 1, overflow: TextOverflow.ellipsis),
                       trailing: r.notificationCount > 0 ? Text('${r.notificationCount}', style: TextStyle(color: accent, fontWeight: FontWeight.w600)) : null,
                       onTap: () => Navigator.pop(context, r),
-                    ),
+),
                 ]),
-              ),
+),
           ]),
-        ),
-      ),
-    );
+),
+),
+);
   }
 }

@@ -41,7 +41,7 @@ export async function decryptAttachment(data, info) {
 }
 
 // Экспорт/импорт ключей комнат в стандартном формате Matrix
-// («MEGOLM SESSION DATA»: PBKDF2-SHA512 → AES-256-CTR + HMAC-SHA256) — совместим с Element.
+// («MEGOLM SESSION DATA»: PBKDF2-SHA512 → AES-256-CTR + HMAC-SHA256) — совместим с другими клиентами Matrix.
 const b64std = u8 => {
   let s = '';
   for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));

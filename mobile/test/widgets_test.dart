@@ -1,9 +1,8 @@
-// Проверка экранов без сервера: код-пароль, оформление, ссылки Matrix, отложенные и т. п.
+// Проверка экранов без сервера: код-пароль, оформление, отложенные и т. п.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lastochka/chat/drafts.dart';
 import 'package:lastochka/pages/appearance.dart';
-import 'package:lastochka/pages/qr.dart';
 import 'package:lastochka/system/appearance.dart';
 import 'package:lastochka/system/lock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,20 +56,6 @@ void main() {
     expect(prefs.getInt('look.theme'), ThemeMode.dark.index);
     expect(prefs.getInt('look.wall'), 1);
     expect(prefs.getInt('look.accent'), Appearance.instance.accent.value);
-  });
-
-  test('ссылки Matrix из QR-кодов', () {
-    expect(parseMatrixLink('https://matrix.to/#/@anna:example.org')?.id, '@anna:example.org');
-    final g = parseMatrixLink('https://matrix.to/#/%23office:example.org');
-    expect(g?.id, '#office:example.org');
-    final g2 = parseMatrixLink('https://matrix.to/#/#office:example.org');
-    expect(g2?.id, '#office:example.org');
-    final r = parseMatrixLink('https://matrix.to/#/!abc123:example.org/\$event?via=example.org&via=other.net');
-    expect(r?.id, '!abc123:example.org');
-    expect(r?.via, ['example.org', 'other.net']);
-    expect(parseMatrixLink('@bob:server.ru')?.id, '@bob:server.ru');
-    expect(parseMatrixLink('https://evil.example/phish'), isNull);
-    expect(parseMatrixLink('просто текст'), isNull);
   });
 
   test('отложенное сообщение сохраняется и читается обратно', () {

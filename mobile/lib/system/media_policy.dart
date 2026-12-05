@@ -1,5 +1,5 @@
 // Показ фото и видео в ленте и аватаров в приглашениях — общая настройка Matrix (MSC4278),
-// та же, что в Element X и Element Web: меняется в любом из клиентов и действует во всех.
+// та же, что в других клиентах Matrix: меняется в любом из клиентов и действует во всех.
 import 'package:matrix/matrix.dart';
 
 import '../main.dart';
@@ -10,8 +10,8 @@ class MediaPolicy {
   static const _stable = 'm.media_preview_config';
   static const _unstable = 'io.element.msc4278.media_preview_config';
 
-  // Element X сейчас пишет только нестабильный ключ: он главнее — иначе устаревший стабильный
-  // (записанный когда-то нами) перекрыл бы изменение, сделанное в Element
+  // Другие клиенты сейчас пишут только нестабильный ключ: он главнее — иначе устаревший стабильный
+  // (записанный когда-то нами) перекрыл бы изменение, сделанное в другом клиенте
   static Map<String, Object?> get _cfg =>
       client.accountData[_unstable]?.content ?? client.accountData[_stable]?.content ?? const <String, Object?>{};
 

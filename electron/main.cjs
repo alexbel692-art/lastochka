@@ -1,5 +1,5 @@
 // «Ласточка» — оболочка десктоп-приложения.
-// Защита по образцу Element Desktop:
+// Защита по образцу настольных клиентов Matrix:
 //  • ключ хранилища шифрования и токен входа лежат зашифрованными через
 //    Связку ключей macOS / DPAPI Windows (Electron safeStorage);
 //  • песочница, contextIsolation, CSP, запрет webview, новых окон и навигации;
@@ -396,7 +396,7 @@ function setupSecureIpc() {
     return Promise.all(list.map(one));
   });
   ipcMain.handle('secure:clear', e => { fromApp(e); writeSec({}); return true; });
-  // 32-байтный ключ, которым Rust-криптография шифрует свою базу (как «pickle key» в Element).
+  // 32-байтный ключ, которым Rust-криптография шифрует свою базу (как «pickle key» в других клиентах Matrix).
   ipcMain.handle('secure:storageKey', (e, userId, deviceId) => {
     fromApp(e);
     if (!str(userId, 512) || !str(deviceId, 512)) throw new Error('Некорректные данные');

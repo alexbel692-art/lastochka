@@ -1,5 +1,5 @@
 // Ветка обсуждения (тред): ответы на одно сообщение отдельно от общей ленты — стандарт Matrix
-// (m.thread), те же ветки видны в Element.
+// (m.thread), те же ветки видны в других клиентах Matrix.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -126,7 +126,7 @@ class _ThreadPageState extends State<ThreadPage> {
             decoration: BoxDecoration(
               color: root ? t.colorScheme.primary.withValues(alpha: 0.12) : (mine ? Bubbles.out(context) : Bubbles.inc(context)),
               borderRadius: BorderRadius.circular(16),
-            ),
+),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (!mine) Text(memberName(e.room, e.senderId, name: u.calcDisplayname()), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: t.colorScheme.primary)),
               e.type == EventTypes.Encrypted
@@ -134,10 +134,10 @@ class _ThreadPageState extends State<ThreadPage> {
                   : RichMessage(event: e, style: TextStyle(fontSize: 15.5, height: 1.3, color: mine && !root ? Bubbles.outText(context) : t.textTheme.bodyLarge?.color)),
               Align(alignment: Alignment.bottomRight, child: Text(DateFormat.Hm('ru').format(e.originServerTs), style: TextStyle(fontSize: 11.5, color: t.hintColor))),
             ]),
-          ),
-        ),
+),
+),
       ]),
-    );
+);
   }
 
   @override
@@ -151,7 +151,7 @@ class _ThreadPageState extends State<ThreadPage> {
           Text(list.isEmpty ? room.getLocalizedDisplayname() : '${list.length} ${_plural(list.length)} · ${room.getLocalizedDisplayname()}',
               style: TextStyle(fontSize: 13, color: hint, fontWeight: FontWeight.w400)),
         ]),
-      ),
+),
       body: ChatWallpaper(
         child: Column(children: [
           Expanded(
@@ -164,12 +164,12 @@ class _ThreadPageState extends State<ThreadPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(12)),
                     child: Text(_loading ? 'Загрузка ответов…' : list.isEmpty ? 'Ответов пока нет' : 'Ответы', style: const TextStyle(color: Colors.white, fontSize: 12.5)),
-                  ),
-                ),
-              ),
+),
+),
+),
               for (final e in list) _msg(e),
             ]),
-          ),
+),
           Material(
             color: Theme.of(context).scaffoldBackgroundColor,
             child: SafeArea(
@@ -185,15 +185,15 @@ class _ThreadPageState extends State<ThreadPage> {
                     textCapitalization: TextCapitalization.sentences,
                     onSubmitted: (_) => _send(),
                     decoration: const InputDecoration(hintText: 'Ответить в ветке', filled: false, border: InputBorder.none),
-                  ),
-                ),
+),
+),
                 IconButton(onPressed: _sending ? null : _send, icon: Icon(Icons.send_rounded, color: Theme.of(context).colorScheme.primary)),
               ]),
-            ),
-          ),
+),
+),
         ]),
-      ),
-    );
+),
+);
   }
 }
 

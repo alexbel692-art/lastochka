@@ -188,7 +188,7 @@ Future<bool> autostartEnabled() async {
 }
 
 /// Windows: при входе в систему и при каждом подключении к удалённому рабочему столу окно открывается само,
-/// как у Element, — даже если перед этим Ласточку свернули в трей. Выключено — тихий запуск в трее.
+/// как в других клиентах Matrix, — даже если перед этим Ласточку свернули в трей. Выключено — тихий запуск в трее.
 Future<bool> openOnLogin() async {
   if (!Platform.isWindows) return false;
   return (await SharedPreferences.getInstance()).getBool('openOnLogin') ?? true;
