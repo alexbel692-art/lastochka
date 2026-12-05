@@ -97,7 +97,9 @@ Future<void> wipeDevice() async {
   await clearAllNotifications();
   await Diag.wipeLocal();
   await purgeDecryptedFiles();
-  await wipeLocalStorage();
+  try {
+    await wipeLocalStorage(); // база уже закрыта выше; если файл всё же занят — ключ остаётся, база откроется
+  } catch (_) {}
   try {
     await (await SharedPreferences.getInstance()).clear(); // и код-пароль, и черновики, и отложенные
   } catch (_) {}

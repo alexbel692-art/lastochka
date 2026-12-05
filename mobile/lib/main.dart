@@ -130,7 +130,22 @@ Future<void> main(List<String> args) async {
                       ),
                     );
                     if (ok != true) return;
-                    await wipeLocalStorage();
+                    try {
+                      await wipeLocalStorage();
+                    } catch (err) {
+                      // файл базы занят (Ласточка открыта ещё где-то) — объясняем, ничего не удалив
+                      if (ctx.mounted) {
+                        await showDialog<void>(
+                          context: ctx,
+                          builder: (d) => AlertDialog(
+                            title: const Text('Не получилось'),
+                            content: Text('${err is StateError ? err.message : err}'),
+                            actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Понятно'))],
+                          ),
+                        );
+                      }
+                      return;
+                    }
                     exit(0);
                   },
                   child: const Text('Удалить данные на этом устройстве и войти заново'),

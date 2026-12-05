@@ -103,9 +103,12 @@ Future<String> _databaseKey(bool dbExists) async {
   if (dbExists && readError != null) {
     throw StateError('Нет доступа к ключу базы в защищённом хранилище системы. Разрешите Ласточке доступ к связке ключей и перезапустите её.');
   }
-  // база есть, а ключа к ней нет (восстановление из копии, сброс хранилища системы): новым ключом её не открыть —
-  // не создаём новый, чтобы не потерять базу; Ласточка предложит войти заново
-  if (dbExists) throw StateError('Ключ к локальной базе Ласточки потерян. Выйдите и войдите заново — переписка загрузится с сервера.');
+  // база есть, а ключа к ней нет (восстановление из копии, сброс хранилища системы, прерванное «Удалить данные»):
+  // открыть её уже нечем. Раньше Ласточка останавливалась на экране ошибки при каждом запуске — теперь база
+  // откладывается в сторону (файл не удаляется) и Ласточка начинает заново: после входа переписка загрузится с сервера
+  if (dbExists) {
+    await _setAside(p.join((await _dataDir()).path, '$clientName.sqlite'), 'lost');
+  }
   final rnd = Random.secure();
   key = base64Url.encode(List<int>.generate(32, (_) => rnd.nextInt(256))).replaceAll('=', '');
   // новый ключ — только в защищённое хранилище системы (Keystore / Keychain / DPAPI), открытым файлом
@@ -137,6 +140,29 @@ Future<void> _excludeFromBackups(String dbPath) async {
   ]);
 }
 
+/// Отложить базу (и её служебные файлы) под другим именем: единственную копию не удаляем.
+/// Если файл занят (открыт другим окном Ласточки) — понятная ошибка вместо тупика.
+Future<void> _setAside(String path, String why) async {
+  final backup = '$path.$why-${DateTime.now().millisecondsSinceEpoch}';
+  try {
+    final db = File(path);
+    if (await db.exists()) await db.rename(backup);
+    for (final sfx in ['-wal', '-shm', '-journal']) {
+      final f = File('$path$sfx');
+      if (await f.exists()) await f.rename('$backup$sfx');
+    }
+    final marker = File('$path.v2');
+    if (await marker.exists()) await marker.delete();
+  } on FileSystemException catch (e) {
+    throw StateError(_busyText(e));
+  }
+  Logs().w('[Ласточка] прежняя база сохранена как ${p.basename(backup)}');
+}
+
+String _busyText(FileSystemException e) =>
+    'Файл базы занят — похоже, Ласточка уже запущена (окно или значок в ${Platform.isMacOS ? 'строке меню' : 'трее'}). '
+    'Закройте все окна Ласточки и запустите её снова. (${e.osError?.message ?? e.message})';
+
 Future<DatabaseApi> _openDatabase() async {
   final path = p.join((await _dataDir()).path, '$clientName.sqlite');
   final cache = await Directory(p.join((await getTemporaryDirectory()).path, '${clientName}_files')).create(recursive: true);
@@ -155,13 +181,24 @@ Future<DatabaseApi> _openDatabase() async {
     );
   }
 
-  Future<DatabaseApi> init() async => MatrixSdkDatabase.init(
+  Future<DatabaseApi> init() async {
+    final database = await open();
+    try {
+      return await MatrixSdkDatabase.init(
         clientName,
-        database: await open(),
+        database: database,
         maxFileSize: 10 * 1000 * 1000,
         fileStorageLocation: cache.uri,
         deleteFilesAfterDuration: Duration(days: await fileKeepDays()),
       );
+    } catch (_) {
+      // не открылась — закрываем файл: иначе его не переименовать и не удалить («занят другим процессом»)
+      try {
+        await database.close();
+      } catch (_) {}
+      rethrow;
+    }
+  }
 
   // отметка «база создана этой версией»: только старую базу (Android до 0.4) можно пересоздать
   final marker = File('$path.v2');
@@ -174,16 +211,8 @@ Future<DatabaseApi> _openDatabase() async {
     if (await marker.exists()) rethrow; // своя база не открылась — не удаляем, чтобы не потерять ключи
     Logs().w('[Ласточка] база от старой версии не открылась, создаём новую', e);
     // единственную копию истории и ключей не удаляем: переименовываем в резервную (её можно восстановить)
-    if (await dbFile.exists()) {
-      final backup = '$path.broken-${DateTime.now().millisecondsSinceEpoch}';
-      await dbFile.rename(backup);
-      // служебные файлы журнала — вместе с ней, иначе новая база подхватила бы чужой журнал
-      for (final sfx in ['-wal', '-shm', '-journal']) {
-        final f = File('$path$sfx');
-        if (await f.exists()) await f.rename('$backup$sfx');
-      }
-      Logs().w('[Ласточка] прежняя база сохранена как ${p.basename(backup)}');
-    }
+    // служебные файлы журнала — вместе с ней, иначе новая база подхватила бы чужой журнал
+    if (await dbFile.exists()) await _setAside(path, 'broken');
     final db = await init();
     await marker.writeAsString('1');
     return db;
@@ -254,10 +283,17 @@ Future<void> clearFileCache() async {
 }
 
 /// Стереть всё хранилище Ласточки на устройстве: базу (с журналами), ключ базы, кэш файлов.
+/// Бросает StateError с понятным текстом, если файл базы занят (Ласточка открыта в другом окне):
+/// тогда ключ НЕ удаляется — иначе база осталась бы без ключа и не открывалась бы при каждом запуске.
 Future<void> wipeLocalStorage() async {
   final dir = await _dataDir();
   final path = p.join(dir.path, '$clientName.sqlite');
-  for (final f in [path, '$path-wal', '$path-shm', '$path-journal', '$path.v2', p.join(dir.path, '.$clientName.key')]) {
+  try {
+    if (await File(path).exists()) await File(path).delete();
+  } on FileSystemException catch (e) {
+    throw StateError(_busyText(e));
+  }
+  for (final f in ['$path-wal', '$path-shm', '$path-journal', '$path.v2', p.join(dir.path, '.$clientName.key')]) {
     try {
       final file = File(f);
       if (await file.exists()) await file.delete();
