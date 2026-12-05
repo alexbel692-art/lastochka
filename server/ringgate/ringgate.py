@@ -32,6 +32,10 @@ HOLD = 90  # секунд после метки звонка — уведомл�
 WAIT = 1.5  # секунд ждать метку: уведомления двум получателям сервер отправляет одновременно
 
 _rings = {}
+# тип события по номеру: его сообщает уведомление для VoIP-получателя (там формат полный), а уведомление
+# о сообщении (event_id_only) приходит без типа. Как только тип известен и это не звонок — ждать нечего.
+_types = {}
+TYPES_KEEP = 30  # секунд помнить тип события
 _lock = threading.Lock()
 
 
@@ -47,6 +51,21 @@ def _mark(room):
         _rings[room] = now
         for r in [r for r, t in _rings.items() if now - t > HOLD]:
             del _rings[r]
+
+
+def _note_type(event_id, typ):
+    now = time.time()
+    with _lock:
+        _types[event_id] = now, typ
+        if len(_types) > 2000:
+            for k in [k for k, (t, _) in _types.items() if now - t > TYPES_KEEP]:
+                del _types[k]
+
+
+def _type_of(event_id):
+    with _lock:
+        v = _types.get(event_id)
+    return v[1] if v else None
 
 
 def _forward(n):
@@ -65,6 +84,9 @@ def handle(n):
     alert = [d for d in devices if d.get('app_id') == ALERT_APP]
     other = [d for d in devices if d.get('app_id') not in (VOIP_APP, ALERT_APP)]
     rejected = []
+    event_id = n.get('event_id') or ''
+    if typ and event_id:
+        _note_type(event_id, typ)
     if typ == RING and room:
         _mark(room)
     if voip and typ == RING and room:
@@ -84,10 +106,14 @@ def handle(n):
         })
         print('ring -> voip', len(voip), flush=True)
     if alert:
-        # формат event_id_only: тип события неизвестен — смотрим, не звонят ли в этом чате
+        # формат event_id_only: тип события неизвестен — ждём, пока его сообщит уведомление для VoIP
+        # (обычно через миллисекунды) или пока в чате не появится метка звонка; не дольше WAIT
         deadline = time.time() + WAIT
         while room and not _rung(room) and time.time() < deadline:
-            time.sleep(0.1)
+            known = _type_of(event_id) if event_id else None
+            if known is not None and known != RING:
+                break  # обычное сообщение — отправляем сразу
+            time.sleep(0.02)
         if room and _rung(room):
             print('alert held (call)', flush=True)
         else:
