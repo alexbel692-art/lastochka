@@ -152,7 +152,7 @@ Future<DatabaseApi> _openDatabase() async {
     return factory.openDatabase(
       path,
       options: OpenDatabaseOptions(version: 1, onConfigure: (db) => helper.applyPragmaKey(db)),
-);
+    );
   }
 
   Future<DatabaseApi> init() async => MatrixSdkDatabase.init(
@@ -161,7 +161,7 @@ Future<DatabaseApi> _openDatabase() async {
         maxFileSize: 10 * 1000 * 1000,
         fileStorageLocation: cache.uri,
         deleteFilesAfterDuration: Duration(days: await fileKeepDays()),
-);
+      );
 
   // отметка «база создана этой версией»: только старую базу (Android до 0.4) можно пересоздать
   final marker = File('$path.v2');
@@ -417,7 +417,7 @@ Future<Client> createClient() async {
     shareKeysWith: ShareKeysWith.crossVerifiedIfEnabled,
     nativeImplementations: NativeImplementationsIsolate(compute, vodozemacInit: () => vod.init()),
     logLevel: kReleaseMode ? Level.warning : Level.info,
-);
+  );
   // «Показывать, когда я в сети» выключено — с первой же синхронизации сервер видит вас «не в сети»
   if ((await SharedPreferences.getInstance()).getBool('privacy.online') == false) client.syncPresence = PresenceType.offline;
   await client.init(waitForFirstSync: false);

@@ -185,7 +185,7 @@ class LastochkaVoip implements WebRTCDelegate {
     if (ctx == null) return;
     ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
       SnackBar(content: Text('Пропущенный звонок: ${session.room.getLocalizedDisplayname()}')),
-);
+    );
   }
 
   @override

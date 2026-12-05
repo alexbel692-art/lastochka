@@ -72,12 +72,12 @@ class _Bubble extends StatelessWidget {
                 st.hideToolbar();
                 onMenu?.call();
               },
-),
+            ),
           ],
-);
+        );
       },
       child: child,
-);
+    );
   }
 
   bool _readByOthers() {
@@ -135,18 +135,18 @@ class _Bubble extends StatelessWidget {
           message: 'Это сообщение пришло без шифрования. В защищённом чате так не должно быть — его мог подменить сервер или его отправили до включения шифрования.',
           triggerMode: TooltipTriggerMode.tap,
           child: Padding(padding: EdgeInsets.only(right: 3), child: Icon(Icons.lock_open_rounded, size: 15, color: Colors.redAccent)),
-),
+        ),
       if (warn != null)
         Tooltip(
           message: warn,
           triggerMode: TooltipTriggerMode.tap,
           child: Padding(padding: const EdgeInsets.only(right: 3), child: Icon(Icons.gpp_maybe, size: 15, color: Colors.orange.shade700)),
-),
+        ),
       if (exp > 0)
         ValueListenableBuilder<int>(
           valueListenable: ttlTick,
           builder: (_, __, ___) => Text('🔥${fmtLeft(exp - DateTime.now().millisecondsSinceEpoch)} ', style: TextStyle(fontSize: 11.5, color: mc)),
-),
+        ),
       if (Reminders.instance.of(event.eventId) != null) Padding(padding: const EdgeInsets.only(right: 3), child: Icon(Icons.alarm_rounded, size: 13, color: mc)),
       if (edited) Text('изм. ', style: TextStyle(fontSize: 11.5, color: mc)),
       Text(time, style: TextStyle(fontSize: 11.5, color: mc)),
@@ -162,7 +162,7 @@ class _Bubble extends StatelessWidget {
                       : Icons.done,
           size: 15,
           color: event.status.isError ? Colors.redAccent : mc,
-),
+        ),
       ],
     ]);
 
@@ -172,7 +172,7 @@ class _Bubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.38), borderRadius: BorderRadius.circular(10)),
       child: metaOf(Colors.white),
-);
+    );
 
     Widget content;
     if (event.redacted) {
@@ -186,7 +186,7 @@ class _Bubble extends StatelessWidget {
           height: 34,
           decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), shape: BoxShape.circle),
           child: Icon(Icons.lock_clock_rounded, size: 19, color: accent),
-),
+        ),
         const SizedBox(width: 10),
         Flexible(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -204,12 +204,12 @@ class _Bubble extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Text('Запросить ключ у ваших устройств', style: TextStyle(color: accent, fontSize: 13.5, fontWeight: FontWeight.w500)),
-),
-)
+                ),
+              )
             else
               Text('Ключ загружается…', style: TextStyle(color: hint, fontSize: 13)),
           ]),
-),
+        ),
       ]);
     } else if (e.type == EventTypes.CallInvite) {
       content = Row(mainAxisSize: MainAxisSize.min, children: [
@@ -238,7 +238,7 @@ class _Bubble extends StatelessWidget {
           final st = context.findAncestorStateOfType<_ChatPageState>();
           openMediaViewer(context, st?._mediaList() ?? [e], e, openExternally: ext);
         },
-);
+      );
     } else if (e.messageType == 'm.key.verification.request') {
       content = Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.verified_user_outlined, size: 18, color: mine ? Bubbles.outAccent(context) : accent),
@@ -254,16 +254,16 @@ class _Bubble extends StatelessWidget {
             radius: 22,
             backgroundColor: mine ? Bubbles.outAccent(context) : accent,
             child: const Icon(Icons.insert_drive_file, color: Colors.white),
-),
+          ),
           const SizedBox(width: 10),
           Flexible(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(shownFileName(e), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500)),
               if (size != null) Text(_size(size), style: TextStyle(fontSize: 12.5, color: hint)),
             ]),
-),
+          ),
         ]),
-);
+      );
     } else if (jumbo != null) {
       // одни эмодзи (1–3) — крупно и без пузыря, как в Telegram
       content = _selectable(Text(e.body.trim(), style: TextStyle(fontSize: jumboEmojiSize(jumbo), height: 1.15)));
@@ -278,7 +278,7 @@ class _Bubble extends StatelessWidget {
             : Theme.of(context).brightness == Brightness.dark
                 ? Color.lerp(accent, Colors.white, 0.35)
                 : accent,
-));
+      ));
     }
 
     // подпись к фото, видео или файлу — под вложением, как в Telegram
@@ -294,8 +294,8 @@ class _Bubble extends StatelessWidget {
             highlight: highlight,
             style: TextStyle(fontSize: 16, height: 1.3, color: mine ? Bubbles.outText(context) : Theme.of(context).textTheme.bodyLarge?.color),
             linkColor: mine ? Bubbles.outText(context) : accent,
-)),
-),
+          )),
+        ),
       ]);
     }
 
@@ -311,7 +311,7 @@ class _Bubble extends StatelessWidget {
             const SizedBox(width: 4),
             Flexible(child: Text(warn == Trust.unverifiedDeviceWarning ? 'С неподтверждённого устройства' : 'С удалённого устройства', style: TextStyle(color: Colors.redAccent.shade200, fontSize: 12.5))),
           ]),
-),
+        ),
         shown,
       ]);
     }
@@ -332,11 +332,11 @@ class _Bubble extends StatelessWidget {
                       style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                       onPressed: () => _revealedUnverified.value = {..._revealedUnverified.value, event.eventId},
                       child: const Text('Показать'),
-),
+                    ),
                   ]),
-),
+                ),
               ]),
-);
+      );
     }
     final replyId = event.content.tryGetMap<String, Object?>('m.relates_to')?.tryGetMap<String, Object?>('m.in_reply_to')?.tryGet<String>('event_id');
     final maxW = min(paneWidth(context) * (avatarSpace ? 0.74 : 0.8), 520.0);
@@ -359,13 +359,13 @@ class _Bubble extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: value.any((r) => r.senderId == client.userID) ? (mine ? Bubbles.outAccent(context) : accent) : (mine ? Bubbles.outAccent(context).withValues(alpha: 0.2) : accent.withValues(alpha: 0.13)),
                       borderRadius: BorderRadius.circular(14),
-),
+                    ),
                     child: Text('$key ${value.length}',
                         style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: value.any((r) => r.senderId == client.userID) ? Colors.white : (mine ? Bubbles.outAccent(context) : accent))),
-),
-),
+                  ),
+                ),
             ]),
-);
+          );
 
     Widget body;
     if (bareMedia) {
@@ -381,7 +381,7 @@ class _Bubble extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
             child: Text(name, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: nameColor(event.senderId))),
-),
+          ),
         if (fwd != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
@@ -393,8 +393,8 @@ class _Bubble extends StatelessWidget {
                     content: Text(addr == null ? 'Автор указан пересылающим и не проверен' : 'Автор: $addr — со слов того, кто переслал')));
               },
               child: Text('Переслано от $fwd', style: TextStyle(fontSize: 13, color: accent, fontStyle: FontStyle.italic)),
-),
-),
+            ),
+          ),
         if (replyId != null) _ReplyPreview(room: room, timeline: timeline, eventId: replyId, onTap: onReplyTap),
         if (isText)
           // время «обтекается» текстом, как в Telegram
@@ -424,21 +424,21 @@ class _Bubble extends StatelessWidget {
                 Text(threadCountText(threadCount), style: TextStyle(color: mine ? metaColor : accent, fontWeight: FontWeight.w600, fontSize: 13.5)),
                 Icon(Icons.chevron_right_rounded, size: 18, color: mine ? metaColor : accent),
               ]),
-),
-),
+            ),
+          ),
       ]);
       body = DecoratedBox(
         decoration: ShapeDecoration(
           color: mine ? Bubbles.out(context) : Bubbles.inc(context),
           shape: TgBubbleBorder(mine: mine, tail: tail),
           shadows: const [BoxShadow(color: Color(0x14000000), blurRadius: 1.5, offset: Offset(0, 1))],
-),
+        ),
         child: Padding(
           padding: EdgeInsets.fromLTRB(mediaOnly ? 3 : 10, mediaOnly ? 3 : 6, mediaOnly ? 3 : 10, mediaOnly ? 3 : 6).add(TgBubbleBorder(mine: mine, tail: tail).dimensions),
           // не текст — ширина пузыря по содержимому, а не по самой широкой строке времени
           child: isText || e.messageType == MessageTypes.Audio || event.redacted ? inner : IntrinsicWidth(child: inner),
-),
-);
+        ),
+      );
     }
 
     final bubble = ConstrainedBox(constraints: BoxConstraints(maxWidth: maxW + TgBubbleBorder.tailW), child: body);
@@ -452,8 +452,8 @@ class _Bubble extends StatelessWidget {
             SizedBox(width: 38, child: showAvatar ? Avatar(mxc: sender.avatarUrl, name: name, size: 34) : null),
           Flexible(child: bubble),
         ],
-),
-);
+      ),
+    );
   }
 }
 
@@ -489,15 +489,15 @@ class _ReplyPreview extends StatelessWidget {
               color: boxed ? Theme.of(context).scaffoldBackgroundColor : c.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(6),
               border: Border(left: BorderSide(color: c, width: 3)),
-),
+            ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(e == null ? '…' : memberName(room, e.senderId, name: e.senderFromMemoryOrFallback.calcDisplayname()), maxLines: 1, style: TextStyle(color: c, fontWeight: FontWeight.w600, fontSize: 13)),
               Text(e == null ? '' : eventPreview(e, timeline), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
             ]),
-),
-);
+          ),
+        );
       },
-);
+    );
   }
 }
 

@@ -149,9 +149,9 @@ extension _ChatMessages on _ChatPageState {
                     borderRadius: BorderRadius.circular(20),
                     onTap: () => Navigator.pop(c, 'react:$r'),
                     child: Padding(padding: const EdgeInsets.all(6), child: Text(r, style: const TextStyle(fontSize: 28))),
-),
+                  ),
               ]),
-),
+            ),
           const Divider(height: 1),
           ListTile(leading: const Icon(Icons.reply), title: const Text('Ответить'), onTap: () => Navigator.pop(c, 'reply')),
           if (!e.redacted && e.relationshipType != RelationshipTypes.thread && !room.isDirectChat)
@@ -168,7 +168,7 @@ extension _ChatMessages on _ChatPageState {
               leading: const Icon(Icons.alarm_rounded),
               title: Text(Reminders.instance.of(e.eventId) == null ? 'Напомнить' : 'Напоминание: ${_remindLabel(Reminders.instance.of(e.eventId)!.time)}'),
               onTap: () => Navigator.pop(c, 'remind'),
-),
+            ),
           ListTile(leading: const Icon(Icons.check_circle_outline), title: const Text('Выбрать'), onTap: () => Navigator.pop(c, 'select')),
           if (isPollStart(e) && !e.redacted && (mine || room.ownPowerLevel.level >= 50) && pollStateOf(e, tl) == null)
             ListTile(leading: const Icon(Icons.stop_circle_outlined), title: const Text('Завершить опрос'), onTap: () => Navigator.pop(c, 'endpoll')),
@@ -190,10 +190,10 @@ extension _ChatMessages on _ChatPageState {
               leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
               title: Text(mine ? 'Удалить' : 'Удалить у всех', style: const TextStyle(color: Colors.redAccent)),
               onTap: () => Navigator.pop(c, 'del'),
-),
+            ),
         ]),
-),
-);
+      ),
+    );
     if (a == null) return;
     if (a.startsWith('react:')) return _react(e, a.substring(6));
     switch (a) {
@@ -258,8 +258,8 @@ extension _ChatMessages on _ChatPageState {
               TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
               TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Удалить', style: TextStyle(color: Colors.redAccent))),
             ],
-),
-);
+          ),
+        );
         if (ok == true) {
           for (final m in _albums[e.eventId] ?? [e]) {
             if (m.canRedact && !m.redacted) await m.redactEvent();
@@ -286,10 +286,10 @@ extension _ChatMessages on _ChatPageState {
               leading: const Icon(Icons.alarm_off_rounded, color: Colors.redAccent),
               title: const Text('Отменить напоминание', style: TextStyle(color: Colors.redAccent)),
               onTap: () => Navigator.pop(c, 'cancel'),
-),
+            ),
         ]),
-),
-);
+      ),
+    );
     if (pick == null || !mounted) return;
     if (pick == 'cancel') {
       await Reminders.instance.cancel(e.eventId);
@@ -360,8 +360,8 @@ extension _ChatMessages on _ChatPageState {
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Отправить')),
         ],
-),
-);
+      ),
+    );
     if (ok != true) return;
     try {
       await client.reportEvent(room.id, e.eventId, reason: reason.text.trim().isEmpty ? null : reason.text.trim());
@@ -384,8 +384,8 @@ extension _ChatMessages on _ChatPageState {
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
           TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Заблокировать', style: TextStyle(color: Colors.redAccent))),
         ],
-),
-);
+      ),
+    );
     if (ok != true) return;
     try {
       await client.ignoreUser(userId, leaveRooms: false);
@@ -422,13 +422,13 @@ extension _ChatMessages on _ChatPageState {
                   leading: Avatar(mxc: u.avatarUrl, name: u.calcDisplayname(), size: 40),
                   title: Text(u.calcDisplayname()),
                   trailing: Text(DateFormat('d MMM, HH:mm', 'ru').format(at), style: TextStyle(color: Theme.of(c).hintColor, fontSize: 12.5)),
-),
+                ),
             ]),
-),
+          ),
           const SizedBox(height: 8),
         ]),
-),
-);
+      ),
+    );
   }
 
   /// Все версии изменённого сообщения: исходная и каждая правка со временем.
@@ -462,11 +462,11 @@ extension _ChatMessages on _ChatPageState {
                   const SizedBox(height: 4),
                   SelectableText(text),
                 ]),
-),
+              ),
           ]),
-),
-),
-);
+        ),
+      ),
+    );
   }
 
   /// Неотправленное сообщение: отправить сейчас или убрать.
@@ -480,8 +480,8 @@ extension _ChatMessages on _ChatPageState {
           ListTile(leading: const Icon(Icons.refresh_rounded), title: const Text('Отправить сейчас'), onTap: () => Navigator.pop(c, 'again')),
           ListTile(leading: const Icon(Icons.delete_outline, color: Colors.redAccent), title: const Text('Не отправлять', style: TextStyle(color: Colors.redAccent)), onTap: () => Navigator.pop(c, 'drop')),
         ]),
-),
-);
+      ),
+    );
     try {
       if (a == 'again') {
         ensureCanSend(e.room);

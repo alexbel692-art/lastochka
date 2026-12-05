@@ -67,9 +67,9 @@ Future<void> main(List<String> args) async {
               const SizedBox(height: 16),
               FilledButton(onPressed: () => navKey.currentState?.maybePop(), child: const Text('Назад')),
             ]),
-),
-),
-);
+          ),
+        ),
+      );
   // заставка сразу — пока открывается защищённое хранилище и подключается всё остальное
   final started = DateTime.now();
   Diag.rdp('start${args.contains('--restart') ? ' (restart)' : ''}${args.contains('--hidden') ? ' (hidden)' : ''}');
@@ -127,20 +127,20 @@ Future<void> main(List<String> args) async {
                           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
                           TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Удалить и выйти', style: TextStyle(color: Colors.redAccent))),
                         ],
-),
-);
+                      ),
+                    );
                     if (ok != true) return;
                     await wipeLocalStorage();
                     exit(0);
                   },
                   child: const Text('Удалить данные на этом устройстве и войти заново'),
-),
-),
+                ),
+              ),
             ]),
-),
-),
-),
-);
+          ),
+        ),
+      ),
+    );
     SchedulerBinding.instance.scheduleForcedFrame();
     return;
   }
@@ -176,7 +176,7 @@ Future<void> main(List<String> args) async {
       duration: const Duration(seconds: 12),
       content: Text('Доступна новая версия Ласточки — ${u.version}'),
       action: SnackBarAction(label: 'Обновить', onPressed: () => Updater.instance.install()),
-));
+    ));
   };
   Updater.instance.start();
   unawaited(Updater.instance.checkDowngrade());
@@ -268,8 +268,8 @@ class _LastochkaAppState extends State<LastochkaApp> {
             TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Позже')),
             FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Разрешить')),
           ],
-),
-);
+        ),
+      );
       if (ok == true) await requestIgnoreBatteryOptimizations();
     }
   }
@@ -287,7 +287,7 @@ class _LastochkaAppState extends State<LastochkaApp> {
     return ListenableBuilder(
       listenable: Appearance.instance.all,
       builder: (context, _) => _app(context),
-);
+    );
   }
 
   Widget _app(BuildContext context) {
@@ -328,7 +328,7 @@ class _LastochkaAppState extends State<LastochkaApp> {
             ExcludeSemantics(
               excluding: locked,
               child: ExcludeFocus(excluding: locked, child: TickerMode(enabled: !locked, child: child ?? const SizedBox.shrink())),
-),
+            ),
             // iPhone: в переключателе приложений и во время записи экрана / AirPlay вместо переписки — заставка
             if ((_switcherCover.value && (screenProtect.value || AppLock.instance.enabled) || screenCaptured.value && screenProtect.value) && !locked)
               Positioned.fill(child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor, child: Center(child: Image.asset('assets/icon.png', width: 96)))),
@@ -339,13 +339,13 @@ class _LastochkaAppState extends State<LastochkaApp> {
                   await logoutNow(); // экран блокировки держится, пока данные не удалены
                   await AppLock.instance.disable();
                 })),
-),
+              ),
             if (locked && call != null && callActive.value) Positioned(left: 0, right: 0, top: 0, child: LockedCallPanel(session: call)),
           ]);
         },
-),
-))),
-);
+      ),
+      ))),
+    );
   }
 }
 
@@ -394,14 +394,14 @@ void handlePasswordConfirmations() {
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('Отмена')),
           FilledButton(onPressed: () => Navigator.pop(d, c.text), child: const Text('Подтвердить')),
         ],
-),
-);
+      ),
+    );
     if (pw == null || pw.isEmpty) return uia.cancel();
     await uia.completeStage(AuthenticationPassword(
       session: uia.session,
       password: pw,
       identifier: AuthenticationUserIdentifier(user: client.userID!),
-));
+    ));
   });
 }
 
@@ -441,23 +441,23 @@ class _CertAlertScreenState extends State<_CertAlertScreen> {
                           'Ласточка прервала соединение — ни пароль, ни сообщения не отправлены.\n\n'
                           'Если администратор сервера действительно сменил сертификат — уточните у него и только тогда доверяйте новому.',
                   textAlign: TextAlign.center,
-),
+                ),
                 const SizedBox(height: 22),
                 FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   onPressed: () => _confirm ? setState(() => _confirm = false) : CertPinning.instance.dismiss(),
                   child: Text(_confirm ? 'Назад' : 'Не подключаться'),
-),
+                ),
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: () => _confirm ? CertPinning.instance.trustNew(widget.a) : setState(() => _confirm = true),
                   child: Text(_confirm ? 'Да, доверять новому сертификату' : 'Администратор подтвердил смену', style: const TextStyle(color: Colors.red)),
-),
+                ),
               ]),
-),
-),
-),
-),
-);
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

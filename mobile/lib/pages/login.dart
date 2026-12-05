@@ -76,13 +76,13 @@ class _LoginPageState extends State<LoginPage> {
         identifier: AuthenticationUserIdentifier(user: user),
         password: _pass.text,
         initialDeviceDisplayName: deviceLabel(),
-);
+      );
       (await SharedPreferences.getInstance()).setString('server', server);
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const VerifyGate(child: ChatsPage())),
         (_) => false,
-);
+      );
     } on MatrixException catch (e) {
       setState(() => _error = e.errcode == 'M_FORBIDDEN' ? 'Неверный логин или пароль' : e.errorMessage);
     } on HandshakeException {
@@ -126,13 +126,13 @@ class _LoginPageState extends State<LoginPage> {
                     onPressed: _busy ? null : _login,
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                     child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : const Text('Войти', style: TextStyle(fontSize: 16)),
-),
+                  ),
                 ],
-),
-),
-),
-),
-),
-);
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

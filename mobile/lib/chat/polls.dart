@@ -89,14 +89,14 @@ Future<void> createPoll(BuildContext context, Room room) async {
                       hintText: 'Вариант ${i + 1}',
                       counterText: '',
                       suffixIcon: answers.length > 2 ? IconButton(icon: const Icon(Icons.close), onPressed: () => set(() => answers.removeAt(i))) : null,
-),
-),
-),
+                    ),
+                  ),
+                ),
               if (answers.length < 10)
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(onPressed: () => set(() => answers.add(TextEditingController())), icon: const Icon(Icons.add), label: const Text('Добавить вариант')),
-),
+                ),
               SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Несколько ответов'), value: multi, onChanged: (v) => set(() => multi = v)),
               SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Итоги — после завершения'), value: anonymous, onChanged: (v) => set(() => anonymous = v)),
               const SizedBox(height: 4),
@@ -107,15 +107,15 @@ Future<void> createPoll(BuildContext context, Room room) async {
                   ChoiceChip(label: Text(label), selected: duration == dur, showCheckmark: false, onSelected: (_) => set(() => duration = dur)),
               ]),
             ]),
-),
-),
+          ),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Создать')),
         ],
-),
-),
-);
+      ),
+    ),
+  );
   final question = q.text.trim();
   final opts = answers.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList();
   if (ok != true) return;
@@ -414,7 +414,7 @@ class PollView extends StatelessWidget {
         Text(
           '${ended ? 'Опрос завершён' : p.disclosed ? 'Опрос' : 'Итоги после завершения'}${p.maxSelections > 1 ? ' · несколько ответов' : ''}${!ended && p.endsAt != null ? ' · до ${_until(p.endsAt!)}' : ''}',
           style: TextStyle(fontSize: 12.5, color: hint),
-),
+        ),
         const SizedBox(height: 6),
         for (final (id, text) in p.answers)
           InkWell(
@@ -429,7 +429,7 @@ class PollView extends StatelessWidget {
                         : (p.maxSelections > 1 ? Icons.check_box_outline_blank : Icons.radio_button_unchecked),
                     size: 20,
                     color: s.mine.contains(id) ? accent : hint,
-),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(text)),
                   if (showResults) Text('${s.voters == 0 ? 0 : ((s.counts[id] ?? 0) * 100 / s.voters).round()}%', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -444,28 +444,28 @@ class PollView extends StatelessWidget {
                         minHeight: 4,
                         color: accent,
                         backgroundColor: accent.withValues(alpha: 0.15),
-),
-),
-),
+                      ),
+                    ),
+                  ),
               ]),
-),
-),
+            ),
+          ),
         Row(children: [
           Expanded(
             child: Text(
               s.voters == 0 ? 'Пока никто не проголосовал' : 'Проголосовали: ${s.voters}',
               style: TextStyle(fontSize: 12.5, color: hint),
-),
-),
+            ),
+          ),
           // как в Telegram: голос можно отменить и выбрать заново, пока опрос идёт
           if (!ended && s.mine.isNotEmpty)
             TextButton(
               style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: accent),
               onPressed: () => _send(context, {}),
               child: const Text('Отменить голос', style: TextStyle(fontSize: 12.5)),
-),
+            ),
         ]),
       ]),
-);
+    );
   }
 }

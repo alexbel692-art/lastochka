@@ -226,11 +226,11 @@ Future<String?> sendVideoFile(Room room, String path, String name, {Event? inRep
         width: frame != null && frame.videoW > 0 ? frame.videoW : null,
         height: frame != null && frame.videoH > 0 ? frame.videoH : null,
         duration: frame != null && frame.durationMs > 0 ? frame.durationMs : await _durationOf(path),
-),
+      ),
       thumbnail: frame == null ? null : MatrixImageFile(bytes: frame.jpeg, name: 'thumbnail.jpg', mimeType: 'image/jpeg', width: frame.w, height: frame.h),
       inReplyTo: inReplyTo,
       extraContent: {if (round) 'body': 'Видеосообщение', if (round) roundKey: true, ...extra, if (!round) ...captionContent(caption, fileName), ...ttlExtra(room)},
-);
+    );
     return null;
   } finally {
     if (tmp != null) {
@@ -323,21 +323,21 @@ class VideoPreview extends StatelessWidget {
             Stack(fit: StackFit.expand, children: [
               const DecoratedBox(
                 decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A3440), Color(0xFF151A20)])),
-),
+              ),
               FutureBuilder<Uint8List?>(
                 future: MediaPolicy.showIn(event.room, senderId: event.senderId) ? _preview(event) : null,
                 builder: (_, s) => s.data == null
                     ? const SizedBox.shrink()
                     : Image.memory(s.data!, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: decodeW, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-),
+              ),
               Center(
                 child: Container(
                   width: small ? 34 : 54,
                   height: small ? 34 : 54,
                   decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), shape: BoxShape.circle),
                   child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: small ? 24 : 38),
-),
-),
+                ),
+              ),
               if (chip.isNotEmpty && !small)
                 Positioned(
                   left: 8,
@@ -346,13 +346,13 @@ class VideoPreview extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(10)),
                     child: Text(chip, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
-),
-),
+                  ),
+                ),
             ]),
-),
-),
-),
-);
+        ),
+      ),
+      ),
+    );
   }
 }
 
@@ -437,8 +437,8 @@ class _RoundVideoState extends State<RoundVideo> {
               child: c != null && c.value.isInitialized
                   ? FittedBox(fit: BoxFit.cover, child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c)))
                   : null,
-),
-),
+            ),
+          ),
           SizedBox(width: size, height: size, child: CircularProgressIndicator(value: c == null ? 0 : progress, strokeWidth: 3, color: Colors.white70)),
           if (_loading) const CircularProgressIndicator(color: Colors.white),
           if (!_loading && !playing) Icon(_failed ? Icons.error_outline : Icons.play_arrow_rounded, size: 56, color: Colors.white),
@@ -449,11 +449,11 @@ class _RoundVideoState extends State<RoundVideo> {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(8)),
                 child: Text(fmtDur(dur), style: const TextStyle(color: Colors.white, fontSize: 12)),
-),
-),
+              ),
+            ),
         ]),
-),
-);
+      ),
+    );
   }
 }
 
@@ -473,7 +473,7 @@ class _VideoPage extends StatelessWidget {
         backgroundColor: Colors.black,
         appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
         body: VideoPlayerView(event: event, openExternally: openExternally),
-);
+      );
 }
 
 /// Проигрыватель видео внутри Ласточки: нажатие — пауза/воспроизведение, полоса — перемотка.
@@ -536,7 +536,7 @@ class _VideoPlayerViewState extends State<VideoPlayerView> {
           const SizedBox(height: 12),
           FilledButton.tonalIcon(onPressed: widget.openExternally, icon: const Icon(Icons.open_in_new), label: const Text('Открыть в проигрывателе')),
         ]),
-);
+      );
     }
     final mf = _mpvFile;
     if (mf != null) {
@@ -564,11 +564,11 @@ class _VideoPlayerViewState extends State<VideoPlayerView> {
                   height: 64,
                   decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), shape: BoxShape.circle),
                   child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 40),
-),
+                ),
             ]),
-),
-),
-),
+          ),
+        ),
+      ),
       SafeArea(
         top: false,
         child: Row(children: [
@@ -576,14 +576,14 @@ class _VideoPlayerViewState extends State<VideoPlayerView> {
             color: Colors.white,
             icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
             onPressed: () => playing ? c.pause() : c.play(),
-),
+          ),
           Expanded(child: VideoProgressIndicator(c, allowScrubbing: true, padding: const EdgeInsets.symmetric(vertical: 14))),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text('${fmtDur(c.value.position.inMilliseconds)} / ${fmtDur(c.value.duration.inMilliseconds)}', style: const TextStyle(color: Colors.white70)),
-),
+          ),
         ]),
-),
+      ),
     ]);
   }
 }

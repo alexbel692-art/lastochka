@@ -109,7 +109,7 @@ class _RoomMediaPageState extends State<RoomMediaPage> {
             Tab(text: 'Ссылки${_links.isEmpty ? '' : ' · ${_links.length}'}'),
             Tab(text: 'Голосовые${_voice.isEmpty ? '' : ' · ${_voice.length}'}'),
           ]),
-),
+        ),
         body: Column(children: [
           if (_loading) const LinearProgressIndicator(minHeight: 2),
           Expanded(
@@ -136,8 +136,8 @@ class _RoomMediaPageState extends State<RoomMediaPage> {
                               child: ColoredBox(
                                 color: hint.withValues(alpha: 0.12),
                                 child: Icon(Icons.visibility_off_outlined, color: hint),
-),
-);
+                              ),
+                            );
                           }
                           return GestureDetector(
                             onTap: open,
@@ -152,11 +152,11 @@ class _RoomMediaPageState extends State<RoomMediaPage> {
                               builder: (_, s) => s.data == null
                                   ? ColoredBox(color: hint.withValues(alpha: 0.12))
                                   : Image.memory(s.data!, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: 300),
-),
-);
+                            ),
+                          );
                         });
                       },
-),
+                    ),
               // файлы
               _files.isEmpty
                   ? _empty(_loading ? 'Ищем файлы…' : 'Файлов пока нет', hint)
@@ -174,14 +174,14 @@ class _RoomMediaPageState extends State<RoomMediaPage> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(12)),
                             child: Text(ext.length > 4 ? ext.substring(0, 4) : ext, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11.5)),
-),
+                          ),
                           title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                           subtitle: Text('${size == null ? '' : '${_size(size)} · '}${e.senderFromMemoryOrFallback.calcDisplayname()} · ${DateFormat('d MMM yyyy', 'ru').format(e.originServerTs)}',
                               maxLines: 1, overflow: TextOverflow.ellipsis),
                           onTap: () => openAttachment(e, _toast, context: context),
-);
+                        );
                       },
-),
+                    ),
               // ссылки
               _links.isEmpty
                   ? _empty(_loading ? 'Ищем ссылки…' : 'Ссылок пока нет', hint)
@@ -196,9 +196,9 @@ class _RoomMediaPageState extends State<RoomMediaPage> {
                           subtitle: Text('${prettyUrl(u)}\n${e.senderFromMemoryOrFallback.calcDisplayname()} · ${DateFormat('d MMM yyyy', 'ru').format(e.originServerTs)}',
                               maxLines: 2, overflow: TextOverflow.ellipsis),
                           onTap: () => openLink(context, u.toLowerCase().startsWith('www.') ? 'https://$u' : u),
-);
+                        );
                       },
-),
+                    ),
               // голосовые: слушать прямо здесь
               _voice.isEmpty
                   ? _empty(_loading ? 'Ищем голосовые…' : 'Голосовых пока нет', hint)
@@ -220,16 +220,16 @@ class _RoomMediaPageState extends State<RoomMediaPage> {
                                 const SizedBox(height: 4),
                                 VoiceMessage(event: e, color: Theme.of(context).colorScheme.primary),
                               ]),
-),
+                            ),
                           ]),
-);
+                        );
                       },
-),
+                    ),
             ]),
-),
+          ),
         ]),
-),
-);
+      ),
+    );
   }
 
   Widget _empty(String t, Color hint) => Center(child: Text(t, style: TextStyle(color: hint)));

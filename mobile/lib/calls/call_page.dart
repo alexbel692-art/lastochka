@@ -33,7 +33,7 @@ Route<void> callRoute(CallSession session) => PageRouteBuilder<void>(
       reverseTransitionDuration: Duration.zero,
       pageBuilder: (_, __, ___) => CallPage(session: session),
       transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
-);
+    );
 
 class CallPage extends StatefulWidget {
   final CallSession session;
@@ -281,12 +281,12 @@ class _CallPageState extends State<CallPage> {
               customBorder: const CircleBorder(),
               onTap: onTap,
               child: SizedBox(width: 64, height: 64, child: Icon(icon, size: 28, color: active ? Colors.black : fg)),
-),
-),
+            ),
+          ),
           const SizedBox(height: 6),
           Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
         ],
-);
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -311,9 +311,9 @@ class _CallPageState extends State<CallPage> {
               child: DecoratedBox(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3A6EA5), Color(0xFF1C2733)]),
-),
-),
-),
+                ),
+              ),
+            ),
           SafeArea(
             child: Column(children: [
               SizedBox(height: MediaQuery.sizeOf(context).height < 500 ? 12 : 40),
@@ -333,8 +333,8 @@ class _CallPageState extends State<CallPage> {
                       const SizedBox(width: 8),
                       Expanded(child: Text(_unreachable!, style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.3))),
                     ]),
-),
-),
+                  ),
+                ),
               const Spacer(),
               if (ringing)
                 Padding(
@@ -345,7 +345,7 @@ class _CallPageState extends State<CallPage> {
                     if (call.type == CallType.kVideo)
                       _btn(Icons.videocam, 'С видео', _answerVideo, bg: const Color(0xFF43A047)),
                   ]),
-)
+                )
               else if (!ended)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 40, left: 12, right: 12),
@@ -394,11 +394,11 @@ class _CallPageState extends State<CallPage> {
                       hangupCall(call);
                     }, bg: const Color(0xFFE53935)),
                   ]),
-)
+                )
               else
                 const SizedBox(height: 120),
             ]),
-),
+          ),
           if (localVideo && !ended)
             Positioned(
               right: 16,
@@ -413,11 +413,11 @@ class _CallPageState extends State<CallPage> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(14),
                   child: rtc.RTCVideoView(_local, mirror: true, objectFit: rtc.RTCVideoViewObjectFit.RTCVideoViewObjectFitCover),
-),
-),
-),
+                ),
+              ),
+            ),
         ]),
-),
-);
+      ),
+    );
   }
 }

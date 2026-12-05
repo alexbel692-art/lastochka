@@ -105,7 +105,7 @@ Future<void> openLink(BuildContext context, String href, {String? shown}) async 
               const SizedBox(width: 6),
               Expanded(child: Text(w, style: const TextStyle(color: Colors.redAccent, fontSize: 13.5))),
             ]),
-),
+          ),
       ]),
       actions: [
         if (warn.isEmpty) TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Отмена')),
@@ -116,8 +116,8 @@ Future<void> openLink(BuildContext context, String href, {String? shown}) async 
           FilledButton(onPressed: () => Navigator.pop(d, false), child: const Text('Не открывать')),
         ],
       ],
-),
-);
+    ),
+  );
   if (warn.isNotEmpty) Diag.add('Предупреждение о ссылке: ${warn.length} ${ok == true ? '(открыта)' : '(не открыта)'}');
   if (ok == true) {
     try {
@@ -240,7 +240,7 @@ class _RichMessageState extends State<RichMessage> {
     return FutureBuilder<LinkInfo?>(
       future: linkInfo(uri),
       builder: (_, s) => _cardColumn(text, href, parts, accent, base, s.data),
-);
+    );
   }
 
   Widget _cardColumn(Widget text, String href, ({String host, String path}) parts, Color accent, Color base, LinkInfo? info) {
@@ -256,7 +256,7 @@ class _RichMessageState extends State<RichMessage> {
             color: accent.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(8),
             border: Border(left: BorderSide(color: accent, width: 3)),
-),
+          ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.language, size: 18, color: accent),
             const SizedBox(width: 8),
@@ -268,10 +268,10 @@ class _RichMessageState extends State<RichMessage> {
                 else if (parts.path.isNotEmpty)
                   Text(parts.path, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: base.withValues(alpha: 0.8), fontSize: 13.5, height: 1.25)),
               ]),
-),
+            ),
           ]),
-),
-),
+        ),
+      ),
     ]);
   }
 
@@ -375,7 +375,7 @@ class _RichMessageState extends State<RichMessage> {
             text: '▒' * text.length.clamp(1, 40),
             style: st.copyWith(color: Colors.grey),
             recognizer: _tap(() => setState(() => _spoilers = true)),
-),
+          ),
         ];
       case 'a':
         final href = el.attributes['href'] ?? '';
@@ -396,7 +396,7 @@ class _RichMessageState extends State<RichMessage> {
             text: shown,
             style: st.copyWith(color: accent, decoration: TextDecoration.underline, decorationColor: accent),
             recognizer: _tap(() => openLink(context, href, shown: el.text)),
-),
+          ),
         ];
       default:
         return kids(st);

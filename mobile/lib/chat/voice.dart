@@ -175,7 +175,7 @@ Future<void> sendVoice(Room room, File f, int durationMs, List<int> waveform, {E
       'org.matrix.msc3245.voice': <String, Object?>{},
       ...extra,
     },
-);
+  );
   try {
     await f.delete();
   } catch (_) {}
@@ -291,8 +291,8 @@ class VoiceMessage extends StatelessWidget {
               child: on && pb.loading
                   ? const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : Icon(on && pb.playing ? Icons.pause : Icons.play_arrow, color: Colors.white, size: 28),
-),
-),
+            ),
+          ),
           const SizedBox(width: 10),
           Flexible(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -302,7 +302,7 @@ class VoiceMessage extends StatelessWidget {
                 return GestureDetector(
                   onTapDown: (d) => pb.seek(event, (d.localPosition.dx / w).clamp(0.0, 1.0)),
                   child: CustomPaint(size: Size(w, 26), painter: _Wave(wf, frac, color, hint.withValues(alpha: 0.45))),
-);
+                );
               }),
               const SizedBox(height: 2),
               Row(mainAxisSize: MainAxisSize.min, children: [
@@ -315,15 +315,15 @@ class VoiceMessage extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                       decoration: BoxDecoration(color: color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(8)),
                       child: Text('${pb.rate == pb.rate.roundToDouble() ? pb.rate.toInt() : pb.rate}×', style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w700)),
-),
-),
+                    ),
+                  ),
                 ],
               ]),
             ]),
-),
+          ),
         ]);
       },
-);
+    );
   }
 }
 
@@ -424,18 +424,18 @@ class _VoiceReviewBarState extends State<VoiceReviewBar> {
                     margin: const EdgeInsets.symmetric(horizontal: 0.6),
                     height: 4 + 20 * (wf[(i * wf.length / n).floor().clamp(0, wf.length - 1)] / 1024).clamp(0.0, 1.0),
                     decoration: BoxDecoration(color: i / n <= frac ? accent : hint.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2)),
-),
-),
+                  ),
+                ),
             ]);
           }),
-),
+        ),
         const SizedBox(width: 8),
         Text(fmtDur(_playing || _pos > Duration.zero ? _pos.inMilliseconds : widget.durationMs), style: const TextStyle(fontSize: 14, fontFeatures: [FontFeature.tabularFigures()])),
         Padding(
           padding: const EdgeInsets.only(left: 4, right: 8),
           child: IconButton.filled(tooltip: 'Отправить', onPressed: widget.onSend, icon: const Icon(Icons.arrow_upward)),
-),
+        ),
       ]),
-);
+    );
   }
 }

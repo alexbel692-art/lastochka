@@ -426,7 +426,7 @@ class _ChatPageState extends State<ChatPage> {
                 onChanged: _runSearch,
                 onSubmitted: (_) => _hitStep(1),
                 decoration: const InputDecoration(hintText: 'Поиск в чате', filled: false, border: InputBorder.none),
-)
+              )
             : InkWell(
           onTap: () => widget.embedded ? setState(() => _info = !_info) : Navigator.of(context).push(MaterialPageRoute(builder: (_) => RoomInfoPage(room: room))),
           child: Row(children: [
@@ -445,7 +445,7 @@ class _ChatPageState extends State<ChatPage> {
               ]),
               Text(_subtitle(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: typing ? accent : Theme.of(context).hintColor)),
             ]),
-),
+          ),
         ])),
         actions: _searching
             ? [IconButton(tooltip: 'Закрыть поиск', icon: const Icon(Icons.close), onPressed: _closeSearch)]
@@ -456,7 +456,7 @@ class _ChatPageState extends State<ChatPage> {
             IconButton(icon: const Icon(Icons.videocam_outlined), tooltip: 'Видеозвонок', onPressed: () => startCall(context, room, video: true)),
           ],
         ],
-),
+      ),
       body: DropTarget(
         enable: isDesktop,
         onDragEntered: (_) => setState(() => _dragging = true),
@@ -490,7 +490,7 @@ class _ChatPageState extends State<ChatPage> {
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                           itemCount: events.length,
                           itemBuilder: (_, i) => _item(events, i, tl),
-),
+                        ),
                   // дата сверху при прокрутке, как в Telegram
                   if (_floatDate != null)
                     Positioned(
@@ -502,9 +502,9 @@ class _ChatPageState extends State<ChatPage> {
                           opacity: _floatShow ? 1 : 0,
                           duration: const Duration(milliseconds: 250),
                           child: _DayChip(_floatDate!),
-),
-),
-),
+                        ),
+                      ),
+                    ),
                   if (_searching) Positioned(left: 0, right: 0, bottom: 0, child: _searchBar(context)),
                   if (_mentionIds.isNotEmpty)
                     Positioned(right: 12, bottom: _showDown ? 64 : 12, child: _mentionButton(context)),
@@ -518,11 +518,11 @@ class _ChatPageState extends State<ChatPage> {
                         foregroundColor: Theme.of(context).hintColor,
                         onPressed: _toBottom,
                         child: const Icon(Icons.keyboard_arrow_down),
-),
-),
+                      ),
+                    ),
                 ]),
-),
-),
+                ),
+              ),
               // сжатие видео перед отправкой
               ValueListenableBuilder<double?>(
                 valueListenable: compressProgress,
@@ -539,14 +539,14 @@ class _ChatPageState extends State<ChatPage> {
                             const SizedBox(width: 10),
                             Expanded(child: LinearProgressIndicator(value: v > 0 ? v : null, borderRadius: BorderRadius.circular(3))),
                           ]),
-),
-),
-),
+                        ),
+                      ),
+              ),
               _composer(context),
             ]),
-),
-),
-),
+          ),
+        ),
+      ),
           if (_dragging)
             Positioned.fill(
               child: IgnorePointer(
@@ -556,17 +556,17 @@ class _ChatPageState extends State<ChatPage> {
                     color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
                     border: Border.all(color: Theme.of(context).colorScheme.primary, width: 2),
                     borderRadius: BorderRadius.circular(16),
-),
+                  ),
                   alignment: Alignment.center,
                   child: Text('Отпустите, чтобы отправить', style: TextStyle(fontSize: 18, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
-),
-),
-),
+                ),
+              ),
+            ),
         ]),
-),
-),
-),
-));
+      ),
+    ),
+    ),
+    ));
     // компьютер: профиль чата — панелью справа, как в других клиентах Matrix (без нового окна)
     if (!widget.embedded || !_info) return page;
     return Row(children: [
@@ -579,9 +579,9 @@ class _ChatPageState extends State<ChatPage> {
           child: Navigator(
             key: ValueKey('info-${room.id}'),
             onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => RoomInfoPage(room: room, onClose: () => setState(() => _info = false))),
-),
-),
-),
+          ),
+        ),
+      ),
     ]);
   }
 

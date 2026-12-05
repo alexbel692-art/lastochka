@@ -49,8 +49,8 @@ Future<void> openAttachment(Event e, void Function(String) toast, {BuildContext?
                 TextButton(onPressed: () { Navigator.pop(d); revealInFolder(path); }, child: const Text('Показать в папке')),
               FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Понятно')),
             ],
-),
-);
+          ),
+        );
       } else {
         toast('Это программа — Ласточка её не открывает. ${downloads != null ? 'Файл в «Загрузках»' : ''}');
       }
@@ -143,7 +143,7 @@ class _ImageState extends State<_Image> {
                       Icon(hiddenByPolicy ? Icons.visibility_off_outlined : Icons.download_outlined, size: 32),
                       Text(hiddenByPolicy ? 'Фото скрыто — нажмите, чтобы показать' : size > 0 ? '${(size / 1048576).toStringAsFixed(0)} МБ — нажмите, чтобы загрузить' : 'Нажмите, чтобы загрузить', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5)),
                     ]),
-)
+                  )
                 : FutureBuilder<Uint8List?>(
                     future: _load(full: _gif),
                     builder: (_, s) => s.data == null
@@ -154,12 +154,12 @@ class _ImageState extends State<_Image> {
                             gaplessPlayback: true,
                             cacheWidth: decodeW,
                             errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
-),
-),
-),
-),
-),
-);
+                          ),
+                  ),
+        ),
+      ),
+      ),
+    );
   }
 }
 
@@ -202,15 +202,15 @@ class _Album extends StatelessWidget {
                                 final st = context.findAncestorStateOfType<_ChatPageState>();
                                 openMediaViewer(context, st?._mediaList() ?? [e], e, openExternally: ext);
                               },
-)
+                            )
                           : _Image(e, box: Size(w, h)),
-);
+                    );
                   }(),
               ]),
-),
+            ),
         ]),
-),
-);
+      ),
+    );
   }
 }
 
