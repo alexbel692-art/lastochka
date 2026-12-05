@@ -20,6 +20,7 @@ import '../main.dart' show client;
 import '../system/diag.dart';
 import '../system/notify.dart' show appVisible, onCallAction;
 import '../system/push.dart' show wakeSync;
+import '../system/trust.dart' show ensureCanSend;
 import 'voip.dart';
 
 /// Тип незашифрованной метки «звоню». Другие приложения Matrix её не показывают.
@@ -27,6 +28,7 @@ const ringType = 'app.lastochka.call.ring';
 
 /// Отправить метку перед приглашением в звонок. Ошибка не мешает самому звонку.
 Future<void> sendRing(Room room, {required bool video}) async {
+  ensureCanSend(room); // смена ключа собеседника — звонок не начинается
   try {
     await client
         .sendMessage(room.id, ringType, client.generateUniqueTransactionId(), {'video': video, 'v': 1})
