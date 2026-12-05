@@ -6,9 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:matrix/matrix.dart';
 
+import '../calls/ring.dart' show ringType;
 import '../calls/voip.dart';
 import '../main.dart';
 import '../system/diag.dart';
+import '../system/privacy.dart' show sendReadReceipts;
 import '../widgets/avatar.dart';
 import 'chat.dart';
 import 'chats.dart';
@@ -39,7 +41,10 @@ class _HomeShellState extends State<HomeShell> {
             selectedIndex: _tab,
             height: 64,
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            onDestinationSelected: (i) => setState(() => _tab = i),
+            onDestinationSelected: (i) {
+              setState(() => _tab = i);
+              if (i == 2) unawaited(markCallsSeen());
+            },
             destinations: const [
               NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Контакты'),
               NavigationDestination(icon: Icon(Icons.chat_bubble_outline_rounded), selectedIcon: Icon(Icons.chat_bubble_rounded), label: 'Чаты'),
@@ -205,6 +210,36 @@ class _ContactsPageState extends State<ContactsPage> {
 }
 
 // ---------------- Звонки ----------------
+
+/// Вкладку «Звонки» открыли — пропущенные звонки просмотрены. Чаты, где непрочитаны только события
+/// звонка, отмечаются прочитанными: иначе счётчик (и «1» на значке Ласточки в iPhone) висел, пока
+/// не откроешь сам чат. Чаты с непрочитанными сообщениями не трогаем.
+Future<void> markCallsSeen() async {
+  bool callish(Event e) => e.type.startsWith('m.call.') || e.type == ringType || e.type.startsWith('org.matrix.call.');
+  final rooms = client.rooms.where((r) => r.membership == Membership.join && r.notificationCount > 0).toList();
+  for (final room in rooms) {
+    try {
+      final tl = await room.getTimeline(limit: 30);
+      final events = tl.events; // новые — первыми
+      tl.cancelSubscriptions();
+      if (events.isEmpty || !callish(events.first)) continue;
+      var onlyCalls = true;
+      for (final e in events) {
+        if (e.eventId == room.fullyRead || e.senderId == client.userID) break; // дальше уже прочитано
+        // сообщение (или не расшифровалось — неизвестно, что это) — чат не трогаем
+        if (!callish(e)) {
+          onlyCalls = false;
+          break;
+        }
+      }
+      if (!onlyCalls) continue;
+      final id = events.first.eventId;
+      await room.setReadMarker(id, mRead: id, public: sendReadReceipts);
+    } catch (e) {
+      Diag.err('Пропущенные звонки: отметка', e);
+    }
+  }
+}
 
 class _CallItem {
   final Room room;

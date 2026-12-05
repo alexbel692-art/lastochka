@@ -21,7 +21,6 @@ import 'package:image_picker/image_picker.dart';
 import '../system/diag.dart';
 import '../system/media_clean.dart';
 import 'backup.dart';
-import 'qr.dart';
 import 'storage.dart';
 import '../system/pinning.dart';
 import '../system/clipboard.dart';
@@ -408,14 +407,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         Text(client.userID ?? '', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
         const SizedBox(height: 8),
-        Center(
-          child: TextButton.icon(
-            icon: const Icon(Icons.qr_code_2),
-            label: const Text('Мой QR-код'),
-            onPressed: () => showQr(context, name, userLink(client.userID!), note: 'Отсканируйте в Ласточке, чтобы написать мне'),
-          ),
-        ),
-        const SizedBox(height: 8),
         _row(verified ? Icons.verified_user_outlined : Icons.gpp_maybe_outlined, 'Это устройство',
             sub: verified ? 'Подтверждено, сообщения шифруются' : 'Не подтверждено'),
         _row(Icons.devices_outlined, 'Имя устройства', sub: client.deviceName ?? client.deviceID),
@@ -446,7 +437,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _row(Icons.image_outlined, 'Показ фото и видео',
             sub: switch (MediaPolicy.previews) { 'off' => 'Только по нажатию', 'private' => 'Сразу — в закрытых чатах, в открытых группах — по нажатию', _ => 'Сразу во всех чатах' },
             onTap: _mediaPolicy),
-        _switch(Icons.face_retouching_off_outlined, 'Аватары в приглашениях', 'Показывать фото тех, кто вас приглашает (общая настройка с Element)', MediaPolicy.inviteAvatars, (v) async {
+        _switch(Icons.face_retouching_off_outlined, 'Аватары в приглашениях', 'Показывать фото тех, кто вас приглашает (общая настройка для всех ваших приложений)', MediaPolicy.inviteAvatars, (v) async {
           await MediaPolicy.set(inviteAvatars: v);
           if (mounted) setState(() {});
         }),
@@ -525,7 +516,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (isDesktopOS)
           _row(Icons.info_outline, 'Закрытие окна', sub: 'Крестик прячет Ласточку в ${Platform.isMacOS ? 'строку меню' : 'трей'} — сообщения и звонки продолжают приходить. Выйти полностью можно через меню значка.'),
         if (Platform.isIOS)
-          _row(Icons.info_outline, 'Уведомления на iPhone', sub: 'Приходят, пока Ласточка открыта или недавно свёрнута. Чтобы они приходили всегда, нужен сервер push-уведомлений Apple.'),
+          _row(Icons.info_outline, 'Уведомления на iPhone', sub: 'Приходят, даже когда Ласточка закрыта. Через Apple текст не передаётся — в уведомлении «Новое сообщение». Входящий звонок показывается как обычный звонок телефона.'),
         _header('О программе'),
         _row(Icons.bug_report_outlined, 'Отчёт для диагностики', sub: 'Версия, устройство и ошибки — без переписки, имён и адресов', onTap: _diag),
         _row(Icons.info_outline, 'Ласточка $appVersion', sub: 'Защищённый мессенджер'),
