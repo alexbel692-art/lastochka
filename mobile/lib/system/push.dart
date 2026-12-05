@@ -32,8 +32,9 @@ const String pushGateway = String.fromEnvironment('PUSH_GATEWAY');
 String get pushAppId => Platform.isIOS ? 'app.lastochka.ios' : 'app.lastochka.android';
 const _voipAppId = 'app.lastochka.ios.voip';
 
-/// iPhone: фильтр шлюза (server/ringgate) рядом с Sygnal — тот же адрес, «notify-ring» вместо «notify».
-String get _iosGateway => pushGateway.replaceFirst(RegExp(r'/notify$'), '/notify-ring');
+/// iPhone: фильтр шлюза (server/ringgate) рядом с Sygnal — тот же адрес с меткой ?ring=1 (Caddy отправляет
+/// такие запросы в ringgate). Путь менять нельзя: Synapse принимает только …/_matrix/push/v1/notify.
+String get _iosGateway => Uri.parse(pushGateway).replace(queryParameters: const {'ring': '1'}).toString();
 
 const _guard = MethodChannel('lastochka/device_guard');
 
