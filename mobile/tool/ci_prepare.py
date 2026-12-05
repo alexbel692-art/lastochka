@@ -162,6 +162,9 @@ if os.path.exists('ios/Runner.xcodeproj/project.pbxproj'):
                       lambda m: m.group(0) if m.group(3).endswith('.RunnerTests;')
                       else f'{m.group(1)}CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;{m.group(1)}{m.group(3)}', s)
     edit('ios/Runner.xcodeproj/project.pbxproj', ios_ent_fn)
+    # Только iPhone: иначе App Store требует снимки и проверку на iPad (на iPad запускается версия для iPhone)
+    edit('ios/Runner.xcodeproj/project.pbxproj',
+         lambda s: s.replace('TARGETED_DEVICE_FAMILY = "1,2";', 'TARGETED_DEVICE_FAMILY = 1;'))
 
 # --- iOS: звонки в фоне и входящие через CallKit ---
 # voip — VoIP-уведомления (PushKit) будят Ласточку по входящему звонку; audio — разговор не прерывается,
