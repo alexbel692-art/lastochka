@@ -12,6 +12,8 @@
 # Запуск:
 #   PUSH_DOMAIN=push.ваш-домен PETS_DOMAIN=api.ваш-домен EMAIL=почта bash setup-push-server.sh
 # (без переменных скрипт спросит сам). PETS_DOMAIN можно не указывать — тогда только шлюз.
+# PETS_WEB_DOMAINS="example.ru, www.example.ru" — веб-версия «Хвостиков» на том же pets-api (необязательно).
+# ВНИМАНИЕ: Caddyfile и docker-compose.yml в /opt/push скрипт пишет заново — ручные правки в них пропадут.
 #
 # Ключи кладутся рядом с настройками шлюза, в /opt/push/sygnal/, и после этого скрипт запускается ещё раз:
 #   firebase-lastochka.json — закрытый ключ сервисного аккаунта Firebase (Настройки проекта → Сервисные аккаунты)
@@ -25,6 +27,7 @@ BASE=/opt/push
 ANDROID_APP_ID="app.lastochka.android"
 IOS_APP_ID="app.lastochka.ios"
 IOS_BUNDLE="app.lastochka.lastochka"
+IOS_VOIP_APP_ID="app.lastochka.ios.voip"
 
 say() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m[!] %s\033[0m\n' "$*"; }
@@ -117,8 +120,15 @@ if [ -f "$P8" ]; then
     keyfile: /data/apns-lastochka.p8
     key_id: $APNS_KEY_ID
     team_id: $APNS_TEAM_ID
-    topic: $IOS_BUNDLE"
-  echo "  iPhone (Apple) — подключён"
+    topic: $IOS_BUNDLE
+  $IOS_VOIP_APP_ID:
+    type: apns
+    keyfile: /data/apns-lastochka.p8
+    key_id: $APNS_KEY_ID
+    team_id: $APNS_TEAM_ID
+    topic: $IOS_BUNDLE.voip
+    push_type: voip"
+  echo "  iPhone (Apple: сообщения и звонки через CallKit) — подключён"
 else
   echo "  iPhone — позже, когда будет ключ Apple (.p8)"
 fi
@@ -167,6 +177,10 @@ say "HTTPS (Caddy)"
   echo "$PUSH_DOMAIN {"
   echo "  # наружу — только протокол шлюза Matrix и проверка работы"
   echo "  handle /_matrix/push/v1/notify {"
+  echo "    # iPhone (?ring=1): фильтр звонков (CallKit) перед шлюзом — /opt/push/ringgate."
+  echo "    # Отдельный путь нельзя: Synapse принимает адрес шлюза только с путём /_matrix/push/v1/notify"
+  echo "    @ring query ring=1"
+  echo "    reverse_proxy @ring ringgate:5001"
   echo "    reverse_proxy sygnal:5000"
   echo "  }"
   echo "  handle /health {"
@@ -180,6 +194,13 @@ say "HTTPS (Caddy)"
     echo
     echo "$PETS_DOMAIN {"
     echo "  # сервер «Хвостиков»: контейнер pets-api в сети web, порт 8080"
+    echo "  reverse_proxy pets-api:8080"
+    echo "}"
+  fi
+  if [ -n "${PETS_WEB_DOMAINS:-}" ]; then
+    echo
+    echo "$PETS_WEB_DOMAINS {"
+    echo "  # веб-версия «Хвостиков» для владельцев и приютов (тот же сервер pets-api)"
     echo "  reverse_proxy pets-api:8080"
     echo "}"
   fi
@@ -218,6 +239,17 @@ SYGNAL_ON=0
   echo "  caddy_data: {}"
   echo "  caddy_config: {}"
 } > "$BASE/docker-compose.yml"
+
+say "Фильтр звонков iPhone (ringgate)"
+SRC="$(cd "$(dirname "$0")" && pwd)/ringgate"
+if [ -f "$SRC/ringgate.py" ]; then
+  mkdir -p "$BASE/ringgate"
+  cp "$SRC/ringgate.py" "$SRC/docker-compose.yml" "$BASE/ringgate/"
+  (cd "$BASE/ringgate" && docker compose pull -q && docker compose up -d)
+  echo "  запущен"
+else
+  warn "Нет $SRC/ringgate.py — звонки на iPhone через CallKit работать не будут (скопируйте папку server целиком)"
+fi
 
 say "Запуск"
 cd "$BASE"

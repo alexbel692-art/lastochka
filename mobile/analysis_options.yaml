@@ -5,6 +5,11 @@ analyzer:
   exclude:
     - e2e/**
     - integration_test/**
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
 linter:
   rules:
     use_build_context_synchronously: false

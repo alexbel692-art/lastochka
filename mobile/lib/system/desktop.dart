@@ -21,6 +21,8 @@ const _android = MethodChannel('lastochka/system');
 // ---------------- Android ----------------
 
 Future<void> startBackgroundService() async {
+  // iPhone: фоновой службы нет — уведомления о новых сообщениях присылает Apple
+  if (Platform.isIOS) return registerPush();
   if (!Platform.isAndroid) return;
   // версия из Google Play: вместо постоянной фоновой службы — уведомления через Google
   if (playBuild) return registerPush();

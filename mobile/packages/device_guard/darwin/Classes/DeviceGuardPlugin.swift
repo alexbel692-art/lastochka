@@ -5,10 +5,14 @@
 // • isCaptured / событие captured — идёт запись экрана, трансляция AirPlay или повтор экрана;
 // • bioState — «отпечаток» набора лиц/пальцев Face ID / Touch ID: меняется, если кто-то добавил своё лицо;
 // • switcherCover — заставка поверх окна системными средствами в момент сворачивания: снимок для
-//   переключателя приложений iPhone делает сразу, и заставка Flutter могла не успеть нарисоваться.
+//   переключателя приложений iPhone делает сразу, и заставка Flutter могла не успеть нарисоваться;
+// • apnsToken — ключ устройства для уведомлений Apple (APNs): сервер Matrix шлёт через шлюз Sygnal
+//   уведомление «Новое сообщение» без текста, когда Ласточка закрыта. Когда Ласточку открывают,
+//   такие уведомления убираются — сообщения уже видны в приложении.
 #if os(iOS)
 import Flutter
 import UIKit
+import UserNotifications
 #else
 import FlutterMacOS
 import AppKit
@@ -22,6 +26,7 @@ public class DeviceGuardPlugin: NSObject, FlutterPlugin {
   private var coverEnabled = false
   private var cover: UIView?
   private var lifecycle: [NSObjectProtocol] = []
+  private var tokenWaiters: [FlutterResult] = []
   #endif
 
   public static func register(with registrar: FlutterPluginRegistrar) {
@@ -41,6 +46,9 @@ public class DeviceGuardPlugin: NSObject, FlutterPlugin {
       instance?.channel?.invokeMethod("captured", arguments: UIScreen.main.isCaptured)
     }
     instance.installLifecycle()
+    registrar.addApplicationDelegate(instance)
+    // входящие звонки (PushKit + CallKit) — сразу при запуске, в том числе запуске в фоне по звонку
+    LastochkaCalls.shared.start(messenger: messenger)
     #endif
   }
 
@@ -62,7 +70,33 @@ public class DeviceGuardPlugin: NSObject, FlutterPlugin {
     })
     lifecycle.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
       self?.hideCover()
+      DeviceGuardPlugin.clearPushNotifications()
     })
+  }
+
+  // уведомления от шлюза (в них есть event_id) убираем: Ласточка открыта и сама показывает новое
+  private static func clearPushNotifications() {
+    let center = UNUserNotificationCenter.current()
+    center.getDeliveredNotifications { list in
+      let ids = list.filter { $0.request.content.userInfo["event_id"] != nil }.map { $0.request.identifier }
+      if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+    }
+  }
+
+  private func finishToken(_ value: String?) {
+    let waiters = tokenWaiters
+    tokenWaiters = []
+    for r in waiters { r(value) }
+  }
+
+  public func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    // base64: шлюз Sygnal сам переводит ключ в шестнадцатеричный вид для Apple
+    finishToken(deviceToken.base64EncodedString())
+  }
+
+  public func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+    NSLog("[Ласточка] APNs: %@", error.localizedDescription)
+    finishToken(nil)
   }
 
   private func keyWindow() -> UIWindow? {
@@ -130,6 +164,10 @@ public class DeviceGuardPlugin: NSObject, FlutterPlugin {
 
     case "isCaptured":
       result(UIScreen.main.isCaptured)
+
+    case "apnsToken":
+      tokenWaiters.append(result)
+      DispatchQueue.main.async { UIApplication.shared.registerForRemoteNotifications() }
 
     case "switcherCover":
       coverEnabled = (call.arguments as? Bool) ?? false
