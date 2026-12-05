@@ -32,6 +32,8 @@ jobs:
         working-directory: src/mobile
         run: |
           tool/annotate.sh "create" flutter create --no-pub --platforms android --org app.lastochka --project-name lastochka .
+          # flutter create переписывает pubspec.lock — возвращаем зафиксированные версии
+          git checkout -- pubspec.lock 2>/dev/null || true
           rm -f test/widget_test.dart
           python tool/ci_prepare.py
           tool/annotate.sh "pub get" flutter pub get

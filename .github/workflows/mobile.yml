@@ -57,6 +57,8 @@ jobs:
         run: |
           flutter --version
           tool/annotate.sh "create" flutter create --no-pub --platforms android,ios,macos,windows --org app.lastochka --project-name lastochka .
+          # flutter create переписывает pubspec.lock — возвращаем зафиксированные версии
+          git checkout -- pubspec.lock 2>/dev/null || true
           rm -f test/widget_test.dart
       - name: Настройка проекта
         run: python3 tool/ci_prepare.py
@@ -263,6 +265,8 @@ jobs:
       - name: Платформенные папки
         run: |
           tool/annotate.sh "create" flutter create --no-pub --platforms android,ios,macos,windows --org app.lastochka --project-name lastochka .
+          # flutter create переписывает pubspec.lock — возвращаем зафиксированные версии
+          git checkout -- pubspec.lock 2>/dev/null || true
           rm -f test/widget_test.dart
           python3 tool/ci_prepare.py
       - name: Зависимости
@@ -307,6 +311,8 @@ jobs:
       - name: Платформенные папки
         run: |
           tool/annotate.sh "create" flutter create --no-pub --platforms android,ios,macos,windows --org app.lastochka --project-name lastochka .
+          # flutter create переписывает pubspec.lock — возвращаем зафиксированные версии
+          git checkout -- pubspec.lock 2>/dev/null || true
           rm -f test/widget_test.dart
           python3 tool/ci_prepare.py
       - name: Зависимости
@@ -349,6 +355,8 @@ jobs:
       - name: Платформенные папки
         run: |
           tool/annotate.sh "create" flutter create --no-pub --platforms android,ios,macos,windows --org app.lastochka --project-name lastochka .
+          # flutter create переписывает pubspec.lock — возвращаем зафиксированные версии
+          git checkout -- pubspec.lock 2>/dev/null || true
           rm -f test/widget_test.dart
           python tool/ci_prepare.py
       - name: Зависимости
