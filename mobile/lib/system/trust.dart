@@ -736,7 +736,7 @@ class Trust {
         final mine = client.userDeviceKeys[client.userID]?.deviceKeys.values.where((d) => d.curve25519Key == fwd).firstOrNull;
         if (mine == null) {
           // переславшего устройства уже нет (например, ключ из резервной копии старого устройства)
-          return 'Ключ получен с устройства, которого уже нет, — подлинность не гарантируется';
+          return goneDeviceKeyWarning;
         }
         final trusted = mine.deviceId == client.deviceID || mine.hasValidSignatureChain(verifiedByTheirMasterKey: true);
         if (!trusted) return 'Ключ к сообщению переслало неподтверждённое устройство — подлинность не подтверждена';
@@ -750,7 +750,7 @@ class Trust {
     final list = client.userDeviceKeys[senderId];
     if (list == null) return null;
     final dk = list.deviceKeys.values.where((d) => d.curve25519Key == senderKey).firstOrNull;
-    if (dk == null) return 'Отправлено с устройства, которое уже удалено или неизвестно';
+    if (dk == null) return goneDeviceWarning;
     if (claimedEd25519 != null && dk.ed25519Key != claimedEd25519) return 'Ключ устройства не совпадает — подлинность не подтверждена';
     return _judgeDevice(senderId, list, dk);
   }
@@ -758,6 +758,14 @@ class Trust {
   /// Самое частое и наименее опасное предупреждение: собеседник не подтвердил своё же устройство
   /// (вошёл и пропустил подтверждение). Такое сообщение показывается с пометкой, а не прячется.
   static const unverifiedDeviceWarning = 'Отправлено с устройства, которое владелец не подтвердил';
+
+  /// Сеанс, с которого писали, потом завершили (старый телефон, прежний вход на компьютере):
+  /// его ключей на сервере уже нет. Обычное дело для старых сообщений — показываем с пометкой.
+  static const goneDeviceWarning = 'Отправлено с устройства, которое уже удалено или неизвестно';
+  static const goneDeviceKeyWarning = 'Ключ получен с устройства, которого уже нет, — подлинность не гарантируется';
+
+  /// Предупреждения, при которых сообщение видно сразу (с пометкой), а не прячется до «Показать».
+  static bool softWarning(String? w) => w == unverifiedDeviceWarning || w == goneDeviceWarning || w == goneDeviceKeyWarning;
 
   String? _judgeDevice(String senderId, DeviceKeysList list, DeviceKeys dk) {
     if (senderId == client.userID && dk.deviceId == client.deviceID) return null;

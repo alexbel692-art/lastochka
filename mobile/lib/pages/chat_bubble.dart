@@ -299,9 +299,9 @@ class _Bubble extends StatelessWidget {
       ]);
     }
 
-    // устройство, которое собеседник сам не подтвердил, — сообщение видно сразу, с красной пометкой (как в других клиентах Matrix);
-    // опасные случаи (чужой ключ, неизвестное устройство, ключ переслан не автором) — скрыто до «Показать»
-    if (warn == Trust.unverifiedDeviceWarning) {
+    // устройство, которое собеседник сам не подтвердил или уже удалил, — сообщение видно сразу, с красной пометкой
+    // (как в других клиентах Matrix); опасные случаи (чужой ключ, ключ переслан не автором) — скрыто до «Показать»
+    if (Trust.softWarning(warn)) {
       final shown = content;
       content = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Padding(
@@ -309,13 +309,13 @@ class _Bubble extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.gpp_maybe_outlined, color: Colors.redAccent, size: 15),
             const SizedBox(width: 4),
-            Flexible(child: Text('С неподтверждённого устройства', style: TextStyle(color: Colors.redAccent.shade200, fontSize: 12.5))),
+            Flexible(child: Text(warn == Trust.unverifiedDeviceWarning ? 'С неподтверждённого устройства' : 'С удалённого устройства', style: TextStyle(color: Colors.redAccent.shade200, fontSize: 12.5))),
           ]),
 ),
         shown,
       ]);
     }
-    final untrustedDevice = warn != null && warn != Trust.unverifiedDeviceWarning;
+    final untrustedDevice = warn != null && !Trust.softWarning(warn);
     if (untrustedDevice) {
       final shown = content;
       content = ValueListenableBuilder<Set<String>>(

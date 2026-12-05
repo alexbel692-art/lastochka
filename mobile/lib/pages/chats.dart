@@ -30,6 +30,33 @@ import 'chat.dart';
 import 'home.dart' show ContactsPage, CallsPage;
 import 'settings.dart';
 
+/// Последний звонок в чате (для строки в списке чатов): кто звонил, видео ли, ответили ли.
+/// Узнаётся по истории чата в фоне; пока не узнали — null, а когда узнали — [callPreviews] меняется.
+final callPreviews = ValueNotifier<int>(0);
+final _calls = <String, ({bool mine, bool missed, bool video})>{}; // номер последнего события → звонок
+final _callsLoading = <String>{};
+
+({bool mine, bool missed, bool video})? _lastCall(Room room, Event last) {
+  final key = last.eventId;
+  final known = _calls[key];
+  if (known != null || !_callsLoading.add(key)) return known;
+  room.getTimeline(limit: 40).then((tl) {
+    try {
+      final invite = tl.events.where((e) => e.type == EventTypes.CallInvite).firstOrNull; // новые — первыми
+      if (invite == null) return;
+      final id = '${invite.content['call_id']}';
+      final answered = tl.events.any((e) => e.type == EventTypes.CallAnswer && '${e.content['call_id']}' == id);
+      final mine = invite.senderId == client.userID;
+      final sdp = '${(invite.content['offer'] as Map?)?['sdp'] ?? ''}';
+      _calls[key] = (mine: mine, missed: !mine && !answered, video: sdp.contains('m=video'));
+      callPreviews.value++;
+    } finally {
+      tl.cancelSubscriptions();
+    }
+  }).catchError((_) {}).whenComplete(() => _callsLoading.remove(key));
+  return null;
+}
+
 String previewText(Room room) {
   final ev = room.lastEvent;
   if (room.membership == Membership.invite) return 'Приглашение в чат';
@@ -51,9 +78,11 @@ String previewText(Room room) {
   } else if (isPollStart(ev)) {
     body = pollPreview(ev);
   } else if (ev.type.startsWith('m.call.') || ev.type.startsWith('org.matrix.call.') || ev.type == ringType) {
-    // последним событием бывает и служебное (отбой, данные соединения, метка «звоню») — пишем просто «звонок»
-    final video = ev.type == ringType ? ev.content['video'] == true : '${(ev.content['offer'] as Map?)?['sdp'] ?? ''}'.contains('m=video');
-    body = '📞 ${ev.senderId == client.userID ? 'Исходящий' : 'Входящий'}${video ? ' видеозвонок' : ' звонок'}';
+    // последним событием бывает и служебное (отбой, данные соединения, метка «звоню») — описываем сам звонок
+    final c = _lastCall(room, ev);
+    body = c == null
+        ? '📞 Звонок'
+        : '📞 ${c.mine ? 'Исходящий' : c.missed ? 'Пропущенный' : 'Входящий'}${c.video ? ' видеозвонок' : ' звонок'}';
   } else {
     body = memberText(ev) ?? '';
   }
@@ -824,7 +853,10 @@ class _ChatsPageState extends State<ChatsPage> {
 )
                                 : typing.isNotEmpty
                                 ? Text(r.isDirectChat ? 'печатает…' : '${typing.first.calcDisplayname()} печатает…', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: tAccent))
-                                : Text(previewText(r), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: tHint, fontSize: 15)),
+                                : ValueListenableBuilder<int>(
+                                    valueListenable: callPreviews,
+                                    builder: (_, __, ___) => Text(previewText(r), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: tHint, fontSize: 15)),
+                                  ),
 ),
                           if (r.isFavourite && unread == 0) Icon(Icons.push_pin, size: 16, color: tHint),
                           // вас упомянули — «@», как в Telegram; заметен и в чате без звука
