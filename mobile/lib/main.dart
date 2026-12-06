@@ -10,6 +10,7 @@ import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'calls/ring.dart';
+import 'calls/call_page.dart' show CallReturnBar, callRoute, callScreens;
 import 'calls/voip.dart';
 import 'calls/locked_call.dart';
 import 'chat/autodelete.dart';
@@ -332,7 +333,7 @@ class _LastochkaAppState extends State<LastochkaApp> {
         data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(MediaQuery.textScalerOf(context).scale(1) * Appearance.instance.textScale.value), disableAnimations: remoteSession || MediaQuery.of(context).disableAnimations),
         child: ListenableBuilder(
-        listenable: Listenable.merge([AppLock.instance.locked, callActive, currentCall, screenProtect, _switcherCover, screenCaptured, CertPinning.instance.alert]),
+        listenable: Listenable.merge([AppLock.instance.locked, callActive, currentCall, callScreens, screenProtect, _switcherCover, screenCaptured, CertPinning.instance.alert]),
         builder: (context, _) {
           // звонок блокировку не снимает (иначе позвонивший получал доступ ко всем чатам);
           // ответить, отклонить и завершить можно с панели поверх экрана блокировки
@@ -342,7 +343,7 @@ class _LastochkaAppState extends State<LastochkaApp> {
             // под блокировкой приложение недоступно ни клавиатуре, ни экранному диктору (TalkBack/VoiceOver)
             ExcludeSemantics(
               excluding: locked,
-              child: ExcludeFocus(excluding: locked, child: TickerMode(enabled: !locked, child: child ?? const SizedBox.shrink())),
+              child: ExcludeFocus(excluding: locked, child: TickerMode(enabled: !locked, child: _withCallBar(context, call, locked, child ?? const SizedBox.shrink()))),
             ),
             // iPhone: в переключателе приложений и во время записи экрана / AirPlay вместо переписки — заставка
             if ((_switcherCover.value && (screenProtect.value || AppLock.instance.enabled) || screenCaptured.value && screenProtect.value) && !locked)
@@ -362,6 +363,19 @@ class _LastochkaAppState extends State<LastochkaApp> {
       ))),
     );
   }
+}
+
+/// Звонок свёрнут — сверху полоска «Вернуться к звонку», приложение под ней. Строение одно и то же
+/// с полоской и без (приложение — под постоянным ключом), иначе при её появлении всё открытое пересоздавалось бы.
+Widget _withCallBar(BuildContext context, CallSession? call, bool locked, Widget child) {
+  final show = call != null && !locked && callScreens.value == 0 && !call.callHasEnded;
+  return Column(children: [
+    if (show) CallReturnBar(session: call, onTap: () => navKey.currentState?.push(callRoute(call))),
+    Expanded(
+      key: const ValueKey('app'),
+      child: MediaQuery.removePadding(context: context, removeTop: show, child: child),
+    ),
+  ]);
 }
 
 /// Личный чат от коллеги с вашего сервера принимается автоматически — собеседнику не нужно

@@ -35,6 +35,16 @@ Route<void> callRoute(CallSession session) => PageRouteBuilder<void>(
       transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
     );
 
+/// Сколько экранов звонка открыто. 0 при идущем звонке — звонок свёрнут стрелкой «назад»: можно отвечать
+/// в чатах, а сверху приложения полоска «Вернуться к звонку».
+final callScreens = ValueNotifier<int>(0);
+final _connectedAt = <String, DateTime>{}; // начало разговора — чтобы время не сбрасывалось при возврате к звонку
+final _speakerOn = <String, bool>{};
+final _minimized = <String>{}; // звонки, экран которых свернули (закрытие экрана не кладёт трубку)
+
+/// Когда соединились (null — ещё не соединились).
+DateTime? callConnectedAt(CallSession c) => _connectedAt[c.callId];
+
 class CallPage extends StatefulWidget {
   final CallSession session;
   const CallPage({super.key, required this.session});
@@ -48,7 +58,7 @@ class _CallPageState extends State<CallPage> {
   final _local = rtc.RTCVideoRenderer();
   final List<StreamSubscription> _subs = [];
   Timer? _ticker;
-  DateTime? _connectedAt;
+  DateTime? get _connectedAtLocal => _connectedAt[call.callId];
   bool _speaker = false;
   bool _closing = false;
   bool _renderers = false; // видео можно подключать только после initialize()
@@ -59,7 +69,10 @@ class _CallPageState extends State<CallPage> {
   @override
   void initState() {
     super.initState();
-    _speaker = call.type == CallType.kVideo;
+    _speaker = _speakerOn[call.callId] ?? call.type == CallType.kVideo;
+    _minimized.remove(call.callId);
+    // счётчик меняем не во время построения окна (полоска «Вернуться к звонку» перестраивается от него)
+    scheduleMicrotask(() => callScreens.value++);
     Diag.mark('звонок: экран открыт (${call.type == CallType.kVideo ? 'видео' : 'аудио'}, ${call.isOutgoing ? 'исходящий' : 'входящий'})', start: true);
     // окна видео создаются, только когда видео действительно есть: сразу для видеозвонка,
     // а на голосовом — как только кто-то включит камеру (в том числе собеседник из другого клиента Matrix).
@@ -72,7 +85,7 @@ class _CallPageState extends State<CallPage> {
     _subs.add(call.onStreamRemoved.stream.listen((_) => _bindStreams()));
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) async {
       final k = await keyguardLocked();
-      if (mounted && (k != _keyguard || (_connectedAt != null && !_closing))) setState(() => _keyguard = k);
+      if (mounted && (k != _keyguard || (_connectedAtLocal != null && !_closing))) setState(() => _keyguard = k);
     });
     keyguardLocked().then((k) => mounted ? setState(() => _keyguard = k) : null);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onState(call.state));
@@ -138,8 +151,8 @@ class _CallPageState extends State<CallPage> {
     if (!mounted) return;
     // ход звонка с отметкой времени — в отчёте видно, на каком шаге он остановился
     Diag.mark('звонок: ${s.name} (${_started.elapsedMilliseconds} мс)');
-    if (s == CallState.kConnected && _connectedAt == null) {
-      _connectedAt = DateTime.now();
+    if (s == CallState.kConnected && _connectedAtLocal == null) {
+      _connectedAt[call.callId] = DateTime.now();
       if (Platform.isAndroid || Platform.isIOS) rtc.Helper.setSpeakerphoneOn(_speaker).catchError((_) {});
     }
     if (s == CallState.kInviteSent && call.isOutgoing) CallSounds.outgoing();
@@ -238,7 +251,14 @@ class _CallPageState extends State<CallPage> {
     _ticker?.cancel();
     final init = _rendInit;
     _detach();
-    if (!call.callHasEnded) unawaited(hangupCall(call));
+    // экран свернули стрелкой «назад» — разговор продолжается; иначе закрытие экрана — отбой
+    if (!call.callHasEnded && !_minimized.contains(call.callId)) unawaited(hangupCall(call));
+    if (call.callHasEnded) {
+      _connectedAt.remove(call.callId);
+      _speakerOn.remove(call.callId);
+      _minimized.remove(call.callId);
+    }
+    scheduleMicrotask(() => callScreens.value--);
     // окна видео освобождаем чуть позже — когда модуль звонков закончит со своими потоками
     if (init != null) {
       final r = _remote, l = _local;
@@ -253,12 +273,12 @@ class _CallPageState extends State<CallPage> {
 
   String get _status {
     if (call.state == CallState.kEnded || _closing) return _reasons[call.hangupReason] ?? 'Звонок завершён';
-    if (_connectedAt != null) {
+    if (_connectedAtLocal != null) {
       final ice = call.pc?.iceConnectionState;
       if (ice == rtc.RTCIceConnectionState.RTCIceConnectionStateDisconnected || ice == rtc.RTCIceConnectionState.RTCIceConnectionStateChecking) {
         return 'Переподключение…';
       }
-      final d = DateTime.now().difference(_connectedAt!);
+      final d = DateTime.now().difference(_connectedAtLocal!);
       final m = d.inMinutes.toString().padLeft(2, '0'), s = (d.inSeconds % 60).toString().padLeft(2, '0');
       return d.inHours > 0 ? '${d.inHours}:$m:$s' : '$m:$s';
     }
@@ -299,8 +319,13 @@ class _CallPageState extends State<CallPage> {
         (call.localUserMediaStream!.stream?.getVideoTracks().isNotEmpty ?? false);
     final ended = _closing || call.callHasEnded;
 
+    // свернуть можно, когда разговор идёт или мы звоним; входящий «Назад» по-прежнему отклоняет
+    final canMinimize = !ringing && !ended && !_keyguard;
     return PopScope(
       canPop: !_keyguard,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && canMinimize) _minimized.add(call.callId);
+      },
       child: Scaffold(
         backgroundColor: const Color(0xFF1C2733),
         body: Stack(children: [
@@ -322,7 +347,7 @@ class _CallPageState extends State<CallPage> {
               Text(name, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               Text(_status, style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 16)),
-              if (_unreachable != null && _connectedAt == null && !ended)
+              if (_unreachable != null && _connectedAtLocal == null && !ended)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
                   child: Container(
@@ -355,6 +380,7 @@ class _CallPageState extends State<CallPage> {
                       if (Platform.isAndroid || Platform.isIOS)
                         _btn(_speaker ? Icons.volume_up : Icons.volume_down, 'Динамик', () {
                           setState(() => _speaker = !_speaker);
+                          _speakerOn[call.callId] = _speaker;
                           rtc.Helper.setSpeakerphoneOn(_speaker).catchError((_) {});
                         }, active: _speaker),
                       _btn(call.isLocalVideoMuted || !localVideo ? Icons.videocam_off : Icons.videocam, 'Видео', () async {
@@ -377,6 +403,7 @@ class _CallPageState extends State<CallPage> {
                             // с видео удобнее говорить по громкой связи, как в Telegram
                             if (!_speaker) {
                               setState(() => _speaker = true);
+                              _speakerOn[call.callId] = true;
                               if (Platform.isAndroid || Platform.isIOS) rtc.Helper.setSpeakerphoneOn(true).catchError((_) {});
                             }
                           }
@@ -399,6 +426,19 @@ class _CallPageState extends State<CallPage> {
                 const SizedBox(height: 120),
             ]),
           ),
+          if (canMinimize)
+            Positioned(
+              left: 4,
+              top: MediaQuery.paddingOf(context).top + 4,
+              child: IconButton(
+                tooltip: 'Свернуть — звонок продолжится',
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 28),
+                onPressed: () {
+                  _minimized.add(call.callId);
+                  Navigator.of(context).maybePop();
+                },
+              ),
+            ),
           if (localVideo && !ended)
             Positioned(
               right: 16,
@@ -417,6 +457,67 @@ class _CallPageState extends State<CallPage> {
               ),
             ),
         ]),
+      ),
+    );
+  }
+}
+
+/// Полоска сверху приложения, пока звонок свёрнут: имя, время разговора; нажатие — назад к звонку.
+class CallReturnBar extends StatefulWidget {
+  final CallSession session;
+  final VoidCallback onTap;
+  const CallReturnBar({super.key, required this.session, required this.onTap});
+  @override
+  State<CallReturnBar> createState() => _CallReturnBarState();
+}
+
+class _CallReturnBarState extends State<CallReturnBar> {
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.session;
+    final name = c.remoteUser?.calcDisplayname() ?? c.room.getLocalizedDisplayname();
+    final at = callConnectedAt(c);
+    String time = 'Соединение…';
+    if (at != null) {
+      final d = DateTime.now().difference(at);
+      final m = d.inMinutes.remainder(60).toString().padLeft(2, '0'), sec = (d.inSeconds % 60).toString().padLeft(2, '0');
+      time = d.inHours > 0 ? '${d.inHours}:$m:$sec' : '$m:$sec';
+    }
+    return Material(
+      color: const Color(0xFF2E9E5B),
+      child: InkWell(
+        onTap: widget.onTap,
+        child: Padding(
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: SizedBox(
+            height: 36,
+            child: Row(children: [
+              const SizedBox(width: 14),
+              Icon(c.type == CallType.kVideo ? Icons.videocam_rounded : Icons.call_rounded, color: Colors.white, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('$name · $time', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              ),
+              const Text('Вернуться', style: TextStyle(color: Colors.white)),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white),
+              const SizedBox(width: 6),
+            ]),
+          ),
+        ),
       ),
     );
   }
