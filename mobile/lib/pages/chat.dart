@@ -118,6 +118,7 @@ class _ChatPageState extends State<ChatPage> {
   // плавающая дата при прокрутке
   final _listKey = GlobalKey();
   DateTime? _floatDate;
+  Offset? _tapDown; // где коснулись ленты: нажатие без сдвига закрывает клавиатуру
   bool _floatShow = false;
   List<Event> _events = const [];
   /// Фото и видео загруженной части чата — по порядку (для листания в просмотре).
@@ -473,11 +474,19 @@ class _ChatPageState extends State<ChatPage> {
             child: Column(children: [
               _pinBar(context),
               Expanded(
-                // нажатие в ленту закрывает панель эмодзи/стикеров (как в Telegram)
+                // нажатие в ленту закрывает панель эмодзи/стикеров (как в Telegram), а на телефоне — и клавиатуру
+                // (именно нажатие: при прокрутке клавиатура закрывается, только если тянуть вниз)
                 child: Listener(
                   behavior: HitTestBehavior.translucent,
-                  onPointerDown: (_) {
+                  onPointerDown: (d) {
                     if (_panel) _set(() => _panel = false);
+                    _tapDown = d.position;
+                  },
+                  onPointerUp: (d) {
+                    final at = _tapDown;
+                    _tapDown = null;
+                    if (at == null || (d.position - at).distance > 12) return;
+                    if (Platform.isIOS || Platform.isAndroid) FocusManager.instance.primaryFocus?.unfocus();
                   },
                   child: Stack(children: [
                   tl == null

@@ -9,6 +9,7 @@ import 'package:matrix/matrix.dart';
 import '../system/image_guard.dart';
 import '../system/lru.dart';
 import 'forward.dart' show forwardEvents;
+import 'photo_draw.dart';
 import 'save_media.dart';
 import 'video.dart';
 
@@ -58,6 +59,21 @@ class _MediaViewerState extends State<_MediaViewer> {
     if (n != _i) _pages.animateToPage(n, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
   }
 
+  Future<void> _draw() async {
+    final e = widget.items[_i];
+    final bytes = await _load(e);
+    if (!mounted) return;
+    if (bytes == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Фото ещё не загрузилось')));
+      return;
+    }
+    try {
+      await openPhotoDraw(context, e, bytes);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Не удалось открыть фото')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final e = widget.items[_i];
@@ -77,6 +93,8 @@ class _MediaViewerState extends State<_MediaViewer> {
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
             actions: [
+              if (widget.items[_i].messageType == MessageTypes.Image && widget.items[_i].room.canSendDefaultMessages)
+                IconButton(tooltip: 'Рисовать на фото', icon: const Icon(Icons.edit_rounded), onPressed: _draw),
               IconButton(tooltip: saveMediaLabel, icon: const Icon(Icons.download_rounded), onPressed: () => saveMedia(context, widget.items[_i])),
               IconButton(tooltip: 'Переслать', icon: const Icon(Icons.shortcut_rounded), onPressed: () => forwardEvents(context, [widget.items[_i]], null)),
               const SizedBox(width: 4),
