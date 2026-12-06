@@ -12,11 +12,14 @@
 //   снимок для переключателя iPhone делает сразу, и картинка Flutter могла не успеть смениться.
 // • Face ID / Touch ID. Если на устройстве добавили новое лицо или палец (например, кто-то подсмотрел
 //   код телефона и добавил своё лицо), Ласточка перестаёт открываться по биометрии до ввода её кода.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:matrix/matrix.dart';
+
+import '../main.dart' show client;
 
 const _ch = MethodChannel('lastochka/device_guard');
 
@@ -45,6 +48,32 @@ Future<void> initDeviceGuard() async {
   });
   try {
     screenCaptured.value = await _ch.invokeMethod<bool>('isCaptured') ?? false;
+  } catch (_) {}
+  // число на значке — после каждой синхронизации (прочитали на компьютере, отметили звонки — значок обновится)
+  client.onSync.stream.listen((_) {
+    _badgeSoon?.cancel();
+    _badgeSoon = Timer(const Duration(milliseconds: 700), syncAppBadge);
+  });
+}
+
+Timer? _badgeSoon;
+int _badgeLast = -1;
+
+/// Число на значке iPhone — как у сервера: сколько чатов с непрочитанным (и приглашений).
+Future<void> syncAppBadge() async {
+  if (!Platform.isIOS) return;
+  var n = 0;
+  for (final r in client.rooms) {
+    if (r.membership == Membership.invite) {
+      n++;
+    } else if (r.membership == Membership.join && (r.pushRuleState == PushRuleState.notify ? r.notificationCount : r.highlightCount) > 0) {
+      n++;
+    }
+  }
+  if (n == _badgeLast) return;
+  try {
+    await _ch.invokeMethod('setBadge', n);
+    _badgeLast = n;
   } catch (_) {}
 }
 

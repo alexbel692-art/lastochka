@@ -235,11 +235,12 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _blocked() async {
+    final busy = <String>{};
     await showDialog<void>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) {
-          final list = client.ignoredUsers;
+          final list = blockedUsers();
           return AlertDialog(
             title: const Text('Заблокированные'),
             content: SizedBox(
@@ -251,15 +252,21 @@ class _SettingsPageState extends State<SettingsPage> {
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(id),
-                          trailing: TextButton(
-                            onPressed: () async {
-                              try {
-                                await client.unignoreUser(id);
-                              } catch (_) {}
-                              set(() {});
-                            },
-                            child: const Text('Разблокировать'),
-                          ),
+                          trailing: busy.contains(id)
+                              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                              : TextButton(
+                                  onPressed: () async {
+                                    set(() => busy.add(id));
+                                    try {
+                                      await unblockUser(id);
+                                    } catch (e) {
+                                      Diag.err('Разблокировка', e);
+                                      if (d.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Не удалось разблокировать — проверьте связь')));
+                                    }
+                                    if (d.mounted) set(() => busy.remove(id));
+                                  },
+                                  child: const Text('Разблокировать'),
+                                ),
                         ),
                     ]),
             ),
@@ -459,7 +466,7 @@ class _SettingsPageState extends State<SettingsPage> {
           await setLinkPreviews(v);
           if (mounted) setState(() {});
         }),
-        _row(Icons.block, 'Заблокированные', sub: client.ignoredUsers.isEmpty ? 'Никого' : '${client.ignoredUsers.length}', onTap: _blocked),
+        _row(Icons.block, 'Заблокированные', sub: blockedUsers().isEmpty ? 'Никого' : '${blockedUsers().length}', onTap: _blocked),
         _switch(Icons.how_to_reg_outlined, 'Принимать личные чаты автоматически', 'От коллег с вашего сервера — без нажатия «Вступить»', _pref('invites.autoAccept'), (v) => _set('invites.autoAccept', v)),
         _row(Icons.data_usage, 'Хранилище', sub: 'Сколько места занято, очистка кэша', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoragePage()))),
         _header('GIF'),
@@ -551,4 +558,21 @@ class _SettingsPageState extends State<SettingsPage> {
       ]))),
     );
   }
+}
+
+/// Только что разблокированные: сервер уже знает, а список с сервера придёт со следующей синхронизацией.
+final _unblocked = <String>{};
+
+/// Заблокированные — без тех, кого только что разблокировали.
+List<String> blockedUsers() => client.ignoredUsers.where((u) => !_unblocked.contains(u)).toList();
+
+/// Разблокировать. Не через unignoreUser библиотеки: та после этого стирает всю историю на устройстве
+/// и загружает её заново — список чатов пропадал надолго, а в окне ничего не менялось.
+/// Сообщения человека снова приходят сразу; прежние появятся при прокрутке истории.
+Future<void> unblockUser(String id) async {
+  final rest = blockedUsers()..remove(id);
+  await client.setAccountData(client.userID!, 'm.ignored_user_list', {
+    'ignored_users': {for (final u in rest) u: <String, Object?>{}},
+  });
+  _unblocked.add(id);
 }

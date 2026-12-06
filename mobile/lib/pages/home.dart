@@ -43,7 +43,10 @@ class _HomeShellState extends State<HomeShell> {
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             onDestinationSelected: (i) {
               setState(() => _tab = i);
-              if (i == 2) unawaited(markCallsSeen());
+              if (i == 2) {
+                callsTabOpened.value++;
+                unawaited(markCallsSeen());
+              }
             },
             destinations: const [
               NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Контакты'),
@@ -214,6 +217,9 @@ class _ContactsPageState extends State<ContactsPage> {
 /// Вкладку «Звонки» открыли — пропущенные звонки просмотрены. Чаты, где непрочитаны только события
 /// звонка, отмечаются прочитанными: иначе счётчик (и «1» на значке Ласточки в iPhone) висел, пока
 /// не откроешь сам чат. Чаты с непрочитанными сообщениями не трогаем.
+/// Вкладку «Звонки» открыли — список перечитывается.
+final callsTabOpened = ValueNotifier<int>(0);
+
 Future<void> markCallsSeen() async {
   bool callish(Event e) => e.type.startsWith('m.call.') || e.type == ringType || e.type.startsWith('org.matrix.call.');
   final rooms = client.rooms.where((r) => r.membership == Membership.join && r.notificationCount > 0).toList();
@@ -257,7 +263,7 @@ class CallsPage extends StatefulWidget {
 
 class _CallsPageState extends State<CallsPage> {
   List<_CallItem>? _items;
-  StreamSubscription? _sub;
+  StreamSubscription? _sub, _syncSub;
   Timer? _again;
   bool _loading = false, _dirty = false;
 
@@ -271,21 +277,32 @@ class _CallsPageState extends State<CallsPage> {
         .where((e) => e.type == EventTypes.CallInvite || e.type == EventTypes.CallAnswer || e.type == EventTypes.CallHangup || e.type == EventTypes.CallReject)
         .listen((_) => _soon());
     currentCall.addListener(_soon);
-    // сразу после запуска чаты ещё не пришли с сервера — перечитать после первой синхронизации
-    if (client.prevBatch == null) client.onSync.stream.first.then((_) => _soon());
+    // звонок мог прийти, пока Ласточка была закрыта: события приходят с синхронизацией после запуска,
+    // часто ещё зашифрованными (ключ приходит позже) — тогда выше их не видно. Перечитываем после каждой
+    // синхронизации, где есть звонки или зашифрованные события, и каждый раз, когда открывают вкладку.
+    _syncSub = client.onSync.stream.where(_hasCallish).listen((_) => _soon());
+    callsTabOpened.addListener(_soon);
   }
+
+  static bool _hasCallish(SyncUpdate s) =>
+      s.rooms?.join?.values.any((r) => r.timeline?.events?.any((e) =>
+              e.type.startsWith('m.call.') || e.type.startsWith('org.matrix.call.') || e.type == ringType || e.type == EventTypes.Encrypted) ??
+          false) ??
+      false;
 
   @override
   void dispose() {
     _sub?.cancel();
+    _syncSub?.cancel();
     _again?.cancel();
     currentCall.removeListener(_soon);
+    callsTabOpened.removeListener(_soon);
     super.dispose();
   }
 
   void _soon() {
     _again?.cancel();
-    _again = Timer(const Duration(milliseconds: 1500), () => _load());
+    _again = Timer(const Duration(milliseconds: 800), () => _load());
   }
 
   /// История звонков — из истории чатов на устройстве (расшифровывать ничего не нужно: события звонков не шифруются).

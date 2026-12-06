@@ -6,6 +6,7 @@
 // • bioState — «отпечаток» набора лиц/пальцев Face ID / Touch ID: меняется, если кто-то добавил своё лицо;
 // • switcherCover — заставка поверх окна системными средствами в момент сворачивания: снимок для
 //   переключателя приложений iPhone делает сразу, и заставка Flutter могла не успеть нарисоваться;
+// • setBadge — число на значке Ласточки (непрочитанные чаты); 0 — убрать;
 // • apnsToken — ключ устройства для уведомлений Apple (APNs): сервер Matrix шлёт через шлюз Sygnal
 //   уведомление «Новое сообщение» без текста, когда Ласточка закрыта. Когда Ласточку открывают,
 //   такие уведомления убираются — сообщения уже видны в приложении.
@@ -168,6 +169,17 @@ public class DeviceGuardPlugin: NSObject, FlutterPlugin {
     case "apnsToken":
       tokenWaiters.append(result)
       DispatchQueue.main.async { UIApplication.shared.registerForRemoteNotifications() }
+
+    case "setBadge":
+      // число на значке ставит шлюз уведомлений, а убрать его, когда всё прочитано, может только само
+      // приложение — иначе «1» висела бы до следующего уведомления
+      let n = max(0, (call.arguments as? Int) ?? 0)
+      if #available(iOS 16.0, *) {
+        UNUserNotificationCenter.current().setBadgeCount(n) { _ in }
+      } else {
+        DispatchQueue.main.async { UIApplication.shared.applicationIconBadgeNumber = n }
+      }
+      result(true)
 
     case "switcherCover":
       coverEnabled = (call.arguments as? Bool) ?? false

@@ -33,10 +33,10 @@ import 'settings.dart';
 /// Последний звонок в чате (для строки в списке чатов): кто звонил, видео ли, ответили ли.
 /// Узнаётся по истории чата в фоне; пока не узнали — null, а когда узнали — [callPreviews] меняется.
 final callPreviews = ValueNotifier<int>(0);
-final _calls = <String, ({bool mine, bool missed, bool video})>{}; // номер последнего события → звонок
+final _calls = <String, ({bool mine, bool missed, bool video, int? unread})>{}; // номер последнего события → звонок
 final _callsLoading = <String>{};
 
-({bool mine, bool missed, bool video})? _lastCall(Room room, Event last) {
+({bool mine, bool missed, bool video, int? unread})? _lastCall(Room room, Event last) {
   final key = last.eventId;
   final known = _calls[key];
   if (known != null || !_callsLoading.add(key)) return known;
@@ -48,13 +48,42 @@ final _callsLoading = <String>{};
       final answered = tl.events.any((e) => e.type == EventTypes.CallAnswer && '${e.content['call_id']}' == id);
       final mine = invite.senderId == client.userID;
       final sdp = '${(invite.content['offer'] as Map?)?['sdp'] ?? ''}';
-      _calls[key] = (mine: mine, missed: !mine && !answered, video: sdp.contains('m=video'));
+      // непрочитанное в чате — только звонки? Тогда на счётчике число пропущенных звонков, а не всех
+      // служебных событий звонка (приглашение, данные соединения, отбой — сервер считает каждое)
+      int? unread = 0;
+      final seen = <String>{};
+      for (final e in tl.events) {
+        if (e.eventId == room.fullyRead || (e.senderId == client.userID && !_callish(e))) break;
+        if (!_callish(e)) {
+          unread = null;
+          break;
+        }
+        if (e.type == EventTypes.CallInvite && e.senderId != client.userID && seen.add('${e.content['call_id']}')) {
+          final cid = '${e.content['call_id']}';
+          if (!tl.events.any((a) => a.type == EventTypes.CallAnswer && '${a.content['call_id']}' == cid)) unread = unread! + 1;
+        }
+      }
+      _calls[key] = (mine: mine, missed: !mine && !answered, video: sdp.contains('m=video'), unread: unread);
       callPreviews.value++;
     } finally {
       tl.cancelSubscriptions();
     }
   }).catchError((_) {}).whenComplete(() => _callsLoading.remove(key));
   return null;
+}
+
+bool _callish(Event e) => e.type.startsWith('m.call.') || e.type.startsWith('org.matrix.call.') || e.type == ringType;
+
+/// Число на счётчике чата. Звонок присылает несколько служебных событий, и сервер считает каждое —
+/// за один пропущенный звонок выходило «8». Если непрочитанное — только звонки, показываем число звонков.
+int shownUnread(Room room) {
+  final n = room.notificationCount;
+  final last = room.lastEvent;
+  if (n == 0 || last == null || !_callish(last)) return n;
+  final c = _lastCall(room, last);
+  final u = c?.unread;
+  if (u == null) return n;
+  return u > 0 ? u : 1;
 }
 
 String previewText(Room room) {
@@ -77,7 +106,7 @@ String previewText(Room room) {
     };
   } else if (isPollStart(ev)) {
     body = pollPreview(ev);
-  } else if (ev.type.startsWith('m.call.') || ev.type.startsWith('org.matrix.call.') || ev.type == ringType) {
+  } else if (_callish(ev)) {
     // последним событием бывает и служебное (отбой, данные соединения, метка «звоню») — описываем сам звонок
     final c = _lastCall(room, ev);
     body = c == null
@@ -804,7 +833,7 @@ class _ChatsPageState extends State<ChatsPage> {
                     final r = rooms[i];
                     final saved = isSaved(r);
                     final name = saved ? savedName : r.getLocalizedDisplayname();
-                    final unread = r.notificationCount;
+                    final unread = shownUnread(r);
                     final muted = r.pushRuleState != PushRuleState.notify;
                     final ts = r.lastEvent?.originServerTs;
                     final last = r.lastEvent;
@@ -875,7 +904,13 @@ class _ChatsPageState extends State<ChatsPage> {
                               constraints: const BoxConstraints(minWidth: 22),
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                               decoration: BoxDecoration(color: sel ? Colors.white : muted ? tHint.withValues(alpha: 0.6) : tAccent, borderRadius: BorderRadius.circular(12)),
-                              child: Text(unread > 0 ? '$unread' : '•', textAlign: TextAlign.center, style: TextStyle(color: sel ? Theme.of(context).colorScheme.primary : Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                              child: ValueListenableBuilder<int>(
+                                valueListenable: callPreviews,
+                                builder: (_, __, ___) {
+                                  final n = shownUnread(r);
+                                  return Text(n > 0 ? '$n' : '•', textAlign: TextAlign.center, style: TextStyle(color: sel ? Theme.of(context).colorScheme.primary : Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600));
+                                },
+                              ),
                             ),
                         ]),
                       ),
