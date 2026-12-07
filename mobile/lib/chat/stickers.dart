@@ -160,6 +160,14 @@ Future<String> sharePackToRoom(Room room, String packId, String name) async {
   return 'Набор доступен всем в этом чате';
 }
 
+/// Этот стикер уже в «Моих стикерах»?
+bool inOwnPack(Event e) {
+  final url = e.content.tryGet<String>('url');
+  if (url == null) return false;
+  final images = client.accountData['im.ponies.user_emotes']?.content.tryGetMap<String, Object?>('images') ?? const {};
+  return images.values.any((x) => x is Map && x['url'] == url);
+}
+
 /// Сохранить стикер или картинку из чата в «Мои стикеры».
 Future<String> addToOwnPack(Event e) async {
   final url = e.content.tryGet<String>('url');
@@ -491,18 +499,41 @@ class _PackSheetState extends State<_PackSheet> {
   late final Map<String, Object?>? _ref = widget.event.content.tryGetMap<String, Object?>(packRefKey);
   late final Future<(String, List<PackItem>)?>? _pack = _ref == null ? null : fetchPack(_ref);
   bool _busy = false;
+  late bool _ownAdded = inOwnPack(widget.event);
+  // итог нажатия — прямо в этом окне: уведомление внизу экрана оставалось под окном, и его не было видно
+  String? _note;
+  bool _noteOk = true;
 
-  void _toast(String s) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(s)));
-
-  Future<void> _do(Future<String> f) async {
-    setState(() => _busy = true);
+  Future<bool> _do(Future<String> f) async {
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    var ok = false;
     try {
-      _toast(await f);
+      final r = await f;
+      ok = true;
+      if (mounted) setState(() {
+        _note = r;
+        _noteOk = true;
+      });
     } catch (err) {
       Diag.err('Набор стикеров', err);
-      _toast('Не получилось');
+      if (mounted) setState(() {
+        _note = 'Не получилось — проверьте связь и попробуйте ещё раз';
+        _noteOk = false;
+      });
     }
     if (mounted) setState(() => _busy = false);
+    return ok;
+  }
+
+  Future<void> _addOwn() async {
+    final e = widget.event;
+    if (await _do(addToOwnPack(e)) && mounted) {
+      // «зашифровано — нельзя» — не добавлен; «добавлен» и «уже есть» — теперь он в «Моих стикерах»
+      if (e.content.tryGet<String>('url') != null) setState(() => _ownAdded = true);
+    }
   }
 
   @override
@@ -560,10 +591,23 @@ class _PackSheetState extends State<_PackSheet> {
                 },
               ),
             ),
+          if (_note != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(_noteOk ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: 20, color: _noteOk ? const Color(0xFF2E9E5B) : Theme.of(context).colorScheme.error),
+                const SizedBox(width: 8),
+                Flexible(child: Text(_note!, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600))),
+              ]),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              TextButton.icon(onPressed: _busy ? null : () => _do(addToOwnPack(widget.event)), icon: const Icon(Icons.emoji_emotions_outlined), label: const Text('В мои стикеры')),
+              TextButton.icon(
+                onPressed: _busy || _ownAdded ? null : _addOwn,
+                icon: Icon(_ownAdded ? Icons.check : Icons.emoji_emotions_outlined),
+                label: Text(_ownAdded ? 'Уже в моих стикерах' : 'В мои стикеры'),
+              ),
               TextButton.icon(onPressed: () => saveMedia(context, widget.event), icon: const Icon(Icons.download_rounded), label: const Text('Сохранить')),
             ]),
           ),
