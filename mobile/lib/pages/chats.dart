@@ -102,7 +102,8 @@ String previewText(Room room) {
       MessageTypes.Audio => ev.content.containsKey('org.matrix.msc3245.voice') ? '🎤 Голосовое сообщение' : '🎵 ${ev.body}',
       MessageTypes.File => '📎 ${ev.body}',
       MessageTypes.Sticker => 'Стикер',
-      _ => ev.type == EventTypes.Sticker ? 'Стикер' : stripMarkdown(ev.body),
+      // без цитаты ответа («> <@кто:сервер> …»): её добавляют в текст для старых клиентов
+      _ => ev.type == EventTypes.Sticker ? 'Стикер' : stripMarkdown(ev.calcUnlocalizedBody(hideReply: true)).replaceAll('\n', ' ').trim(),
     };
   } else if (isPollStart(ev)) {
     body = pollPreview(ev);
