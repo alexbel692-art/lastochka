@@ -20,6 +20,7 @@ import 'package:flutter/services.dart';
 import 'package:matrix/matrix.dart';
 
 import '../main.dart' show client;
+import 'badge.dart' show badgeCountOf;
 
 const _ch = MethodChannel('lastochka/device_guard');
 
@@ -59,17 +60,10 @@ Future<void> initDeviceGuard() async {
 Timer? _badgeSoon;
 int _badgeLast = -1;
 
-/// Число на значке iPhone — как у сервера: сколько чатов с непрочитанным (и приглашений).
+/// Число на значке iPhone: сколько чатов с непрочитанным (и приглашений); архив — только упоминания.
 Future<void> syncAppBadge() async {
   if (!Platform.isIOS) return;
-  var n = 0;
-  for (final r in client.rooms) {
-    if (r.membership == Membership.invite) {
-      n++;
-    } else if (r.membership == Membership.join && (r.pushRuleState == PushRuleState.notify ? r.notificationCount : r.highlightCount) > 0) {
-      n++;
-    }
-  }
+  final n = client.rooms.where((r) => badgeCountOf(r) > 0).length;
   if (n == _badgeLast) return;
   try {
     await _ch.invokeMethod('setBadge', n);

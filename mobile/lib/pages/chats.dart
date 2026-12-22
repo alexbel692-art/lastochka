@@ -328,6 +328,12 @@ class _ChatsPageState extends State<ChatsPage> {
     return _pane!;
   }
 
+  /// «Архив» с числом чатов, где есть непрочитанное.
+  String _archiveLabel() {
+    final n = client.rooms.where((r) => isArchived(r) && r.membership != Membership.leave && r.isUnreadOrInvited).length;
+    return n > 0 ? '🗄 Архив · $n' : '🗄 Архив';
+  }
+
   List<Room> get _rooms {
     final q = _q.text.trim().toLowerCase();
     final list = client.rooms.where((r) {
@@ -335,7 +341,8 @@ class _ChatsPageState extends State<ChatsPage> {
       if (q.isNotEmpty && !r.getLocalizedDisplayname().toLowerCase().contains(q)) return false;
       // в поиске видны и архивные чаты
       if (_folder == 'archive') return isArchived(r);
-      if (isArchived(r) && q.isEmpty) return false;
+      // в «Непрочитанных» видны и архивные — иначе непрочитанное в архиве было не найти
+      if (isArchived(r) && q.isEmpty && !(_folder == 'unread' && r.isUnreadOrInvited)) return false;
       if (_folder.startsWith('f:')) {
         final f = userFolders().where((x) => 'f:${x.id}' == _folder).firstOrNull;
         return f != null && f.rooms.contains(r.id);
@@ -729,7 +736,7 @@ class _ChatsPageState extends State<ChatsPage> {
               final folders = [
                 ...builtinFolders,
                 for (final f in userFolders()) ('f:${f.id}', f.name),
-                if (client.rooms.any(isArchived)) ('archive', '🗄 Архив'),
+                if (client.rooms.any(isArchived)) ('archive', _archiveLabel()),
               ];
               final row = Row(mainAxisSize: MainAxisSize.min, children: [
                 for (final (id, name) in folders)

@@ -26,19 +26,19 @@ typedef _FindDart = int Function(Pointer<Utf16>, Pointer<Utf16>);
 typedef _PostNative = Int32 Function(IntPtr, Uint32, IntPtr, IntPtr);
 typedef _PostDart = int Function(int, int, int, int);
 
-/// Сколько непрочитанных показать на значке.
-int unreadForBadge(Iterable<Room> rooms) {
-  var n = 0;
-  for (final r in rooms) {
-    if (r.membership == Membership.invite) {
-      n++;
-    } else if (r.membership == Membership.join) {
-      final c = r.pushRuleState == PushRuleState.notify ? r.notificationCount : r.highlightCount;
-      n += c;
-    }
-  }
-  return n;
+const _archiveTag = 'ru.lastochka.archive'; // тот же, что у папки «Архив» в списке чатов
+
+/// Сколько непрочитанных в чате считать для значка. Архив значок не зажигает (кроме упоминаний вас):
+/// чат убран с глаз, и «1» на значке, которого не найти в списке, только путает.
+int badgeCountOf(Room r) {
+  if (r.membership == Membership.invite) return 1;
+  if (r.membership != Membership.join) return 0;
+  if (r.tags.containsKey(_archiveTag) || r.pushRuleState != PushRuleState.notify) return r.highlightCount;
+  return r.notificationCount;
 }
+
+/// Сколько непрочитанных показать на значке.
+int unreadForBadge(Iterable<Room> rooms) => rooms.fold(0, (n, r) => n + badgeCountOf(r));
 
 /// Текст на значке: до 99 — число, больше — «99+».
 String badgeText(int n) => n <= 0 ? '' : (n > 99 ? '99+' : '$n');
