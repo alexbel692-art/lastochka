@@ -10,6 +10,7 @@ import 'package:matrix/matrix.dart';
 import 'package:path/path.dart' as p;
 import 'package:record/record.dart';
 
+import 'transcribe.dart';
 import '../system/trust.dart';
 import '../system/privacy.dart';
 import '../system/diag.dart';
@@ -230,7 +231,7 @@ class VoicePlayback extends ChangeNotifier {
         if (size > 25 * 1024 * 1024) throw Exception('слишком большой файл');
         final f = await e.downloadAndDecryptAttachment();
         final mime = e.content.tryGetMap<String, Object?>('info')?['mimetype']?.toString() ?? '';
-        final ext = mime.contains('ogg') ? 'ogg' : mime.contains('webm') ? 'webm' : mime.contains('mpeg') ? 'mp3' : mime.contains('wav') ? 'wav' : 'm4a';
+        final ext = audioExt(mime);
         path = p.join((await privateTemp()).path, 'play_${tempKey(e.eventId)}.$ext');
         await File(path).writeAsBytes(f.bytes, flush: true);
         _files[e.eventId] = path;
@@ -318,13 +319,66 @@ class VoiceMessage extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (isVoice && canTranscribe) _TextButton(event: event, color: color),
               ]),
+              if (isVoice && canTranscribe) _Transcript(event: event),
             ]),
           ),
         ]);
       },
     );
   }
+}
+
+/// «Аа» рядом со временем: превратить голосовое в текст.
+class _TextButton extends StatelessWidget {
+  final Event event;
+  final Color color;
+  const _TextButton({required this.event, required this.color});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Transcripts.instance,
+        builder: (context, _) {
+          final t = Transcripts.instance;
+          if (t.text(event.eventId) != null || event.status.isSending) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: t.busy(event.eventId)
+                ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: color))
+                : Semantics(
+                    button: true,
+                    label: 'Голосовое в текст',
+                    child: GestureDetector(
+                      onTap: () => t.run(event),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(8)),
+                        child: ExcludeSemantics(child: Text('Текст', style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w700))),
+                      ),
+                    ),
+                  ),
+          );
+        },
+      );
+}
+
+class _Transcript extends StatelessWidget {
+  final Event event;
+  const _Transcript({required this.event});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Transcripts.instance,
+        builder: (context, _) {
+          final text = Transcripts.instance.text(event.eventId), err = Transcripts.instance.error(event.eventId);
+          if (text == null && err == null) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(text ?? err!, style: text != null ? const TextStyle(fontSize: 15) : TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
+          );
+        },
+      );
 }
 
 class _Wave extends CustomPainter {

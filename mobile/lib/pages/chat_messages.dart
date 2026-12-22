@@ -80,6 +80,19 @@ extension _ChatMessages on _ChatPageState {
     }
   }
 
+  /// Двойное нажатие ставит реакцию на текст. На фото, видео, опросах и голосовых первое нажатие уже что-то
+  /// открывает или включает — там реакция из меню.
+  VoidCallback? _doubleTap(Event e) {
+    final text = const {MessageTypes.Text, MessageTypes.Notice, MessageTypes.Emote}.contains(e.messageType);
+    if (isDesktop || !text || e.redacted || isPollStart(e) || _sel != null || !e.status.isSynced) return null;
+    return () {
+      final k = doubleTapEmoji.value;
+      if (k.isEmpty || _sel != null) return;
+      HapticFeedback.lightImpact();
+      _react(e, k);
+    };
+  }
+
   bool get _canPin => room.canChangeStateEvent('m.room.pinned_events');
 
   Future<void> _togglePin(Event e) async {
@@ -148,8 +161,9 @@ extension _ChatMessages on _ChatPageState {
                   InkWell(
                     borderRadius: BorderRadius.circular(20),
                     onTap: () => Navigator.pop(c, 'react:$r'),
-                    child: Padding(padding: const EdgeInsets.all(6), child: Text(r, style: const TextStyle(fontSize: 28))),
+                    child: Padding(padding: const EdgeInsets.all(4), child: Text(r, style: const TextStyle(fontSize: 26))),
                   ),
+                IconButton(tooltip: 'Другой эмодзи', visualDensity: VisualDensity.compact, icon: const Icon(Icons.add_reaction_outlined), onPressed: () => Navigator.pop(c, 'react-any')),
               ]),
             ),
           const Divider(height: 1),
@@ -196,6 +210,12 @@ extension _ChatMessages on _ChatPageState {
     );
     if (a == null) return;
     if (a.startsWith('react:')) return _react(e, a.substring(6));
+    if (a == 'react-any') {
+      if (!mounted) return;
+      final x = await pickAnyEmoji(context);
+      if (x != null && x.isNotEmpty) await _react(e, x);
+      return;
+    }
     switch (a) {
       case 'reply':
         _set(() {

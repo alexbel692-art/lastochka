@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../chat/quick_reaction.dart';
 import '../main.dart';
 import '../system/desktop.dart';
 import '../system/notify.dart';
@@ -483,6 +484,14 @@ class _SettingsPageState extends State<SettingsPage> {
         }),
         _header('Оформление'),
         _row(Icons.palette_outlined, 'Оформление', sub: 'Тема, размер текста, обои чатов', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppearancePage()))),
+        if (Platform.isAndroid || Platform.isIOS)
+          _row(Icons.add_reaction_outlined, 'Реакция двойным нажатием',
+              sub: doubleTapEmoji.value.isEmpty ? 'Выключена' : 'Дважды нажмите на сообщение — ${doubleTapEmoji.value}', onTap: () async {
+            final e = await pickAnyEmoji(context, offLabel: 'Выключить');
+            if (e == null) return;
+            await setDoubleTapEmoji(e);
+            if (mounted) setState(() {});
+          }),
         if (Platform.isWindows || Platform.isMacOS || Platform.isLinux)
           _row(Icons.keyboard_outlined, 'Горячие клавиши', sub: 'Ctrl+K — перейти к чату, Alt+↑/↓ — соседний чат', onTap: _hotkeys),
         _header('Уведомления'),

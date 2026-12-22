@@ -187,6 +187,13 @@ public class DeviceGuardPlugin: NSObject, FlutterPlugin {
       }
       result(done)
 
+    case "transcribe":
+      guard let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
+        result(["error": "failed"])
+        return
+      }
+      Transcriber.run(path: path, language: (args["language"] as? String) ?? "ru-RU") { result($0) }
+
     #if os(iOS)
     case "copySecret":
       guard let args = call.arguments as? [String: Any], let text = args["text"] as? String else {

@@ -11,7 +11,7 @@ Pod::Spec.new do |s|
   s.osx.dependency 'FlutterMacOS'
   s.ios.deployment_target = '13.0'
   s.osx.deployment_target = '10.15'
-  s.frameworks       = 'LocalAuthentication'
+  s.frameworks       = 'LocalAuthentication', 'Speech'
   s.ios.frameworks   = 'UserNotifications', 'PushKit', 'CallKit', 'AVFoundation'
   s.swift_version    = '5.0'
 end

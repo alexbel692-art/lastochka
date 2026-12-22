@@ -59,7 +59,7 @@ extension _ChatCompose on _ChatPageState {
             child: GestureDetector(
             onTap: _sel != null ? () => _toggleSel(e) : null,
             onSecondaryTap: () => _actions(e),
-            child: AnimatedContainer(
+            child: DoubleTapWatch(onDoubleTap: _doubleTap(e), child: AnimatedContainer(
               duration: const Duration(milliseconds: 400),
               color: _flash == e.eventId || _sel?.contains(e.eventId) == true ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.18) : Colors.transparent,
               child: AbsorbPointer(
@@ -83,7 +83,7 @@ extension _ChatCompose on _ChatPageState {
                 onThread: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ThreadPage(room: room, root: e))),
               ),
               ),
-            ),
+            )),
           ),
           )),
         ),

@@ -149,6 +149,7 @@ USAGE = {
     'NSMicrophoneUsageDescription': 'Микрофон нужен для звонков и голосовых сообщений',
     'NSPhotoLibraryUsageDescription': 'Доступ к фото нужен, чтобы отправлять снимки в чат',
     'NSPhotoLibraryAddUsageDescription': 'Ласточка сохраняет фото и видео из чатов в вашу галерею',
+    'NSSpeechRecognitionUsageDescription': 'Нужно, чтобы превращать голосовые сообщения в текст. Распознавание идёт на устройстве, запись никуда не отправляется',
     'NSFaceIDUsageDescription': 'Face ID нужен, чтобы разблокировать Ласточку без код-пароля',
 }
 def plist_fn(s):

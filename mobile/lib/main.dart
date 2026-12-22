@@ -17,6 +17,7 @@ import 'chat/autodelete.dart';
 import 'chat/outbox.dart';
 import 'chat/polls.dart' show startPollCloser;
 import 'chat/drafts.dart';
+import 'chat/quick_reaction.dart' show initQuickReaction;
 import 'chat/share_in.dart' show initShareIn;
 import 'system/appearance.dart';
 import 'system/attention.dart' show startAttention;
@@ -223,6 +224,7 @@ Future<void> main(List<String> args) async {
   if (!hidden) unawaited(wakeWindowOnStart(restart: args.contains('--restart')));
   startScreenWatch();
   startAttention();
+  unawaited(initQuickReaction());
   initShareIn();
 }
 

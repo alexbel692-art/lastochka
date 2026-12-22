@@ -38,6 +38,7 @@ import '../chat/reminders.dart';
 import '../chat/formatting.dart';
 import '../chat/forward.dart';
 import '../chat/names.dart';
+import '../chat/quick_reaction.dart';
 import '../chat/receipts.dart';
 import '../chat/share_in.dart';
 import '../chat/polls.dart';
