@@ -13,7 +13,25 @@ def edit(path, fn):
 
 # --- Android: разрешения и название ---
 PERMS = ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_REMOTE_MESSAGING', 'FOREGROUND_SERVICE_MICROPHONE', 'USE_FULL_SCREEN_INTENT', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', 'REQUEST_INSTALL_PACKAGES', 'INTERNET', 'RECORD_AUDIO', 'CAMERA', 'POST_NOTIFICATIONS', 'MODIFY_AUDIO_SETTINGS', 'ACCESS_NETWORK_STATE', 'CHANGE_NETWORK_STATE', 'WAKE_LOCK', 'BLUETOOTH_CONNECT', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'READ_MEDIA_VISUAL_USER_SELECTED', 'READ_EXTERNAL_STORAGE']
+SHARE = '''            <!-- «Поделиться» из других приложений: фото, видео, файлы, ссылки (ShareIn.kt) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
+'''
 def manifest(s):
+    if 'android.intent.action.SEND"' not in s:
+        i = s.find('</activity>', s.index('android:name=".MainActivity"'))
+        if i < 0:
+            raise SystemExit('не найдено окно MainActivity — «Поделиться» не добавлено')
+        i = s.rindex('\n', 0, i) + 1
+        s = s[:i] + SHARE + s[i:]
     for p in PERMS:
         line = f'<uses-permission android:name="android.permission.{p}"/>'
         if line not in s:
@@ -165,6 +183,160 @@ if os.path.exists('ios/Runner.xcodeproj/project.pbxproj'):
     # Только iPhone: иначе App Store требует снимки и проверку на iPad (на iPad запускается версия для iPhone)
     edit('ios/Runner.xcodeproj/project.pbxproj',
          lambda s: s.replace('TARGETED_DEVICE_FAMILY = "1,2";', 'TARGETED_DEVICE_FAMILY = 1;'))
+
+# --- iOS: «Поделиться → Ласточка» — расширение ShareExtension (файлы — в tool/ios/ShareExtension) ---
+# Расширение и Ласточка обмениваются файлами через общую папку (App Group) — право нужно обоим.
+APP_GROUP = 'group.app.lastochka.lastochka'
+def group_fn(s):
+    if APP_GROUP in s:
+        return s
+    i = s.rindex('</dict>')
+    return s[:i] + f'\t<key>com.apple.security.application-groups</key>\n\t<array>\n\t\t<string>{APP_GROUP}</string>\n\t</array>\n' + s[i:]
+def scheme_fn(s):  # расширение открывает Ласточку по этому адресу
+    if 'lastochka-share' in s:
+        return s
+    i = s.rindex('</dict>')
+    return s[:i] + ('\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>app.lastochka.share</string>\n'
+                    '\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>lastochka-share</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n') + s[i:]
+def share_target_fn(s):
+    if '/* ShareExtension */' in s:
+        return s
+    m = re.search(r'PRODUCT_BUNDLE_IDENTIFIER = ([\w.]+);', s[s.index('CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;'):])
+    app_id = m.group(1)
+    team = re.search(r'DEVELOPMENT_TEAM = (\w+);', s)
+    ids = {k: f'5AEE0001000000000000{i:04X}' for i, k in enumerate(
+        ['target', 'product', 'swift', 'plist', 'ent', 'group', 'src', 'fw', 'res', 'bswift', 'bappex', 'embed',
+         'proxy', 'dep', 'list', 'Debug', 'Release', 'Profile'])}
+    base = re.search(r'(\w{24}) /\* Generated\.xcconfig \*/', s).group(1)
+    def ins(s, mark, text, before=True):
+        if s.count(mark) != 1:
+            raise SystemExit(f'project.pbxproj: шаблон изменился ({mark.strip()}), расширение «Поделиться» не добавлено')
+        return s.replace(mark, text + mark if before else mark + text)
+    s = ins(s, '/* End PBXBuildFile section */', f'''\t\t{ids['bswift']} /* ShareViewController.swift in Sources */ = {{isa = PBXBuildFile; fileRef = {ids['swift']} /* ShareViewController.swift */; }};
+\t\t{ids['bappex']} /* ShareExtension.appex in Embed Foundation Extensions */ = {{isa = PBXBuildFile; fileRef = {ids['product']} /* ShareExtension.appex */; settings = {{ATTRIBUTES = (RemoveHeadersOnCopy, ); }}; }};
+''')
+    s = ins(s, '/* End PBXFileReference section */', f'''\t\t{ids['product']} /* ShareExtension.appex */ = {{isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; }};
+\t\t{ids['swift']} /* ShareViewController.swift */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; }};
+\t\t{ids['plist']} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; }};
+\t\t{ids['ent']} /* ShareExtension.entitlements */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShareExtension.entitlements; sourceTree = "<group>"; }};
+''')
+    s = ins(s, '/* End PBXContainerItemProxy section */', f'''\t\t{ids['proxy']} /* PBXContainerItemProxy */ = {{
+\t\t\tisa = PBXContainerItemProxy;
+\t\t\tcontainerPortal = 97C146E61CF9000F007C117D /* Project object */;
+\t\t\tproxyType = 1;
+\t\t\tremoteGlobalIDString = {ids['target']};
+\t\t\tremoteInfo = ShareExtension;
+\t\t}};
+''')
+    s = ins(s, '/* End PBXTargetDependency section */', f'''\t\t{ids['dep']} /* PBXTargetDependency */ = {{
+\t\t\tisa = PBXTargetDependency;
+\t\t\ttarget = {ids['target']} /* ShareExtension */;
+\t\t\ttargetProxy = {ids['proxy']} /* PBXContainerItemProxy */;
+\t\t}};
+''')
+    s = ins(s, '/* End PBXCopyFilesBuildPhase section */', f'''\t\t{ids['embed']} /* Embed Foundation Extensions */ = {{
+\t\t\tisa = PBXCopyFilesBuildPhase;
+\t\t\tbuildActionMask = 2147483647;
+\t\t\tdstPath = "";
+\t\t\tdstSubfolderSpec = 13;
+\t\t\tfiles = (
+\t\t\t\t{ids['bappex']} /* ShareExtension.appex in Embed Foundation Extensions */,
+\t\t\t);
+\t\t\tname = "Embed Foundation Extensions";
+\t\t\trunOnlyForDeploymentPostprocessing = 0;
+\t\t}};
+''')
+    for kind, key, name, files in (('Sources', 'src', 'Sources', f"\t\t\t\t{ids['bswift']} /* ShareViewController.swift in Sources */,\n"),
+                                   ('Frameworks', 'fw', 'Frameworks', ''), ('Resources', 'res', 'Resources', '')):
+        s = ins(s, f'/* End PBX{kind}BuildPhase section */', f'''\t\t{ids[key]} /* {name} */ = {{
+\t\t\tisa = PBX{kind}BuildPhase;
+\t\t\tbuildActionMask = 2147483647;
+\t\t\tfiles = (
+{files}\t\t\t);
+\t\t\trunOnlyForDeploymentPostprocessing = 0;
+\t\t}};
+''')
+    s = ins(s, '/* End PBXGroup section */', f'''\t\t{ids['group']} /* ShareExtension */ = {{
+\t\t\tisa = PBXGroup;
+\t\t\tchildren = (
+\t\t\t\t{ids['swift']} /* ShareViewController.swift */,
+\t\t\t\t{ids['plist']} /* Info.plist */,
+\t\t\t\t{ids['ent']} /* ShareExtension.entitlements */,
+\t\t\t);
+\t\t\tpath = ShareExtension;
+\t\t\tsourceTree = "<group>";
+\t\t}};
+''')
+    s = ins(s, '\t\t\t\t97C146EF1CF9000F007C117D /* Products */,\n', f"\t\t\t\t{ids['group']} /* ShareExtension */,\n")
+    s = ins(s, '\t\t\t\t97C146EE1CF9000F007C117D /* Runner.app */,\n', f"\t\t\t\t{ids['product']} /* ShareExtension.appex */,\n", before=False)
+    s = ins(s, '/* End PBXNativeTarget section */', f'''\t\t{ids['target']} /* ShareExtension */ = {{
+\t\t\tisa = PBXNativeTarget;
+\t\t\tbuildConfigurationList = {ids['list']} /* Build configuration list for PBXNativeTarget "ShareExtension" */;
+\t\t\tbuildPhases = (
+\t\t\t\t{ids['src']} /* Sources */,
+\t\t\t\t{ids['fw']} /* Frameworks */,
+\t\t\t\t{ids['res']} /* Resources */,
+\t\t\t);
+\t\t\tbuildRules = (
+\t\t\t);
+\t\t\tdependencies = (
+\t\t\t);
+\t\t\tname = ShareExtension;
+\t\t\tproductName = ShareExtension;
+\t\t\tproductReference = {ids['product']} /* ShareExtension.appex */;
+\t\t\tproductType = "com.apple.product-type.app-extension";
+\t\t}};
+''')
+    # встроить — до «Thin Binary»: иначе Xcode находит замкнутый круг в порядке сборки
+    s = ins(s, '\t\t\t\t3B06AD1E1E4923F5004D2608 /* Thin Binary */,\n', f"\t\t\t\t{ids['embed']} /* Embed Foundation Extensions */,\n")
+    s, n = re.subn(r'(97C146ED1CF9000F007C117D /\* Runner \*/ = \{\n.*?dependencies = \(\n)', lambda m: m.group(1) + f"\t\t\t\t{ids['dep']} /* PBXTargetDependency */,\n", s, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit('project.pbxproj: не найдена цель Runner')
+    s, n = re.subn(r'(targets = \(\n\t\t\t\t97C146ED1CF9000F007C117D /\* Runner \*/,\n)', lambda m: m.group(1) + f"\t\t\t\t{ids['target']} /* ShareExtension */,\n", s, count=1)
+    if n != 1:
+        raise SystemExit('project.pbxproj: не найден список целей')
+    confs = ''
+    for c in ('Debug', 'Release', 'Profile'):
+        st = {
+            'APPLICATION_EXTENSION_API_ONLY': 'YES',
+            'CODE_SIGN_ENTITLEMENTS': 'ShareExtension/ShareExtension.entitlements', 'CODE_SIGN_STYLE': 'Automatic',
+            'CURRENT_PROJECT_VERSION': '"$(FLUTTER_BUILD_NUMBER)"', 'ENABLE_BITCODE': 'NO',
+            'GENERATE_INFOPLIST_FILE': 'NO', 'INFOPLIST_FILE': 'ShareExtension/Info.plist',
+            'LD_RUNPATH_SEARCH_PATHS': '"$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"',
+            'MARKETING_VERSION': '"$(FLUTTER_BUILD_NAME)"', 'PRODUCT_BUNDLE_IDENTIFIER': app_id + '.share',
+            'PRODUCT_NAME': '"$(TARGET_NAME)"', 'SKIP_INSTALL': 'YES', 'SWIFT_VERSION': '5.0', 'TARGETED_DEVICE_FAMILY': '1',
+        }
+        if team:
+            st['DEVELOPMENT_TEAM'] = team.group(1)
+        if c == 'Debug':
+            st['SWIFT_OPTIMIZATION_LEVEL'] = '"-Onone"'
+        body = ''.join(f'\t\t\t\t{k} = {v};\n' for k, v in sorted(st.items()))
+        confs += f'''\t\t{ids[c]} /* {c} */ = {{
+\t\t\tisa = XCBuildConfiguration;
+\t\t\tbaseConfigurationReference = {base} /* Generated.xcconfig */;
+\t\t\tbuildSettings = {{
+{body}\t\t\t}};
+\t\t\tname = {c};
+\t\t}};
+'''
+    s = ins(s, '/* End XCBuildConfiguration section */', confs)
+    lines = ''.join(f"\t\t\t\t{ids[c]} /* {c} */,\n" for c in ('Debug', 'Release', 'Profile'))
+    return ins(s, '/* End XCConfigurationList section */', f'''\t\t{ids['list']} /* Build configuration list for PBXNativeTarget "ShareExtension" */ = {{
+\t\t\tisa = XCConfigurationList;
+\t\t\tbuildConfigurations = (
+{lines}\t\t\t);
+\t\t\tdefaultConfigurationIsVisible = 0;
+\t\t\tdefaultConfigurationName = Release;
+\t\t}};
+''')
+if os.path.exists('ios/Runner.xcodeproj/project.pbxproj'):
+    shutil.copytree('tool/ios/ShareExtension', 'ios/ShareExtension', dirs_exist_ok=True)
+    edit('ios/Runner/Runner.entitlements', group_fn)
+    edit('ios/Runner/Info.plist', scheme_fn)
+    # адрес только открывает Ласточку: без этого Flutter принял бы его за название экрана и искал такой экран
+    edit('ios/Runner/Info.plist', lambda s: s if 'FlutterDeepLinkingEnabled' in s else
+         s[:s.rindex('</dict>')] + '\t<key>FlutterDeepLinkingEnabled</key>\n\t<false/>\n' + s[s.rindex('</dict>'):])
+    edit('ios/Runner.xcodeproj/project.pbxproj', share_target_fn)
 
 # --- iOS: звонки в фоне и входящие через CallKit ---
 # voip — VoIP-уведомления (PushKit) будят Ласточку по входящему звонку; audio — разговор не прерывается,

@@ -84,6 +84,43 @@ public class DeviceGuardPlugin: NSObject, FlutterPlugin {
     }
   }
 
+  /// Присланное через «Поделиться» (tool/ios/ShareExtension): переносим из общей папки в свою временную,
+  /// чтобы одно и то же не предлагалось дважды. Возвращает JSON со списком файлов и текстом.
+  private static func takeShared() -> [String] {
+    let fm = FileManager.default
+    let mine = fm.temporaryDirectory.appendingPathComponent("shared", isDirectory: true)
+    // забытое с прошлых раз (Ласточку закрыли, не выбрав чат) — старше суток удаляем
+    let old = Date(timeIntervalSinceNow: -24 * 3600)
+    func made(_ u: URL) -> Date { (try? u.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? Date() }
+    for u in (try? fm.contentsOfDirectory(at: mine, includingPropertiesForKeys: [.creationDateKey])) ?? [] where made(u) < old {
+      try? fm.removeItem(at: u)
+    }
+    guard let root = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.app.lastochka.lastochka") else { return [] }
+    let inbox = root.appendingPathComponent("shared", isDirectory: true)
+    let boxes = ((try? fm.contentsOfDirectory(at: inbox, includingPropertiesForKeys: [.creationDateKey])) ?? []).sorted { made($0) < made($1) }
+    try? fm.createDirectory(at: mine, withIntermediateDirectories: true)
+    var out: [String] = []
+    for box in boxes {
+      let to = mine.appendingPathComponent(box.lastPathComponent, isDirectory: true)
+      guard fm.fileExists(atPath: box.appendingPathComponent("share.json").path) else {
+        if made(box) < old { try? fm.removeItem(at: box) } // не дописано: расширение прервали
+        continue
+      }
+      guard (try? fm.moveItem(at: box, to: to)) != nil,
+            let data = try? Data(contentsOf: to.appendingPathComponent("share.json")),
+            var m = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
+      try? fm.removeItem(at: to.appendingPathComponent("share.json")) // в нём присланный текст
+      // берём только файлы из этой же папки, по относительному пути
+      let prefix = "/" + box.lastPathComponent + "/"
+      m["files"] = ((m["files"] as? [String]) ?? []).compactMap { p -> String? in
+        guard let r = p.range(of: prefix), !p.contains("/../") else { return nil }
+        return to.appendingPathComponent(String(p[r.upperBound...])).path
+      }
+      if let j = try? JSONSerialization.data(withJSONObject: m), let s = String(data: j, encoding: .utf8) { out.append(s) }
+    }
+    return out
+  }
+
   private func finishToken(_ value: String?) {
     let waiters = tokenWaiters
     tokenWaiters = []
@@ -180,6 +217,12 @@ public class DeviceGuardPlugin: NSObject, FlutterPlugin {
         DispatchQueue.main.async { UIApplication.shared.applicationIconBadgeNumber = n }
       }
       result(true)
+
+    case "takeShared":
+      DispatchQueue.global(qos: .userInitiated).async {
+        let list = DeviceGuardPlugin.takeShared()
+        DispatchQueue.main.async { result(list) }
+      }
 
     case "switcherCover":
       coverEnabled = (call.arguments as? Bool) ?? false

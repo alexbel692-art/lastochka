@@ -149,6 +149,28 @@ extension _ChatActions on _ChatPageState {
     _toBottom();
   }
 
+  /// Файлы из «Поделиться»: фото и видео — как из галереи (альбомом), остальное — файлами.
+  Future<void> _sendShared(SharedIn s) async {
+    try {
+      final media = s.files.where((f) => sharedIsPhoto(f) || sharedIsVideo(f)).toList();
+      final other = s.files.where((f) => !media.contains(f)).toList();
+      for (var i = 0; i < media.length && mounted; i += maxAlbum) {
+        await _sendMedia([
+          for (final f in media.skip(i).take(maxAlbum))
+            sharedIsVideo(f)
+                ? _Media(p.basename(f), video: true, temp: true, path: () async => f)
+                : _Media(p.basename(f), bytes: () => readSharedPhoto(f), tempPath: f),
+        ]);
+      }
+      if (other.isNotEmpty && mounted) await _sendPaths(other);
+    } catch (e, st) {
+      Diag.err('Поделиться: отправка', e, st);
+      _toast('Не удалось отправить');
+    } finally {
+      await s.discard();
+    }
+  }
+
   void _cancelBar() {
     if (_editing != null) _text.clear();
     _set(() {

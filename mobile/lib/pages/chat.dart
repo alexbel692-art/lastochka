@@ -39,8 +39,10 @@ import '../chat/formatting.dart';
 import '../chat/forward.dart';
 import '../chat/names.dart';
 import '../chat/receipts.dart';
+import '../chat/share_in.dart';
 import '../chat/polls.dart';
 import '../chat/video.dart';
+import '../system/attention.dart';
 import '../system/clipboard.dart';
 import '../system/diag.dart';
 import '../system/file_safety.dart';
@@ -78,7 +80,8 @@ class ChatPage extends StatefulWidget {
   final bool embedded; // показан справа от списка чатов (планшет, компьютер)
   final String? jumpTo; // сразу перейти к этому сообщению (из поиска)
   final VoidCallback? onClose; // компьютер: Esc закрывает чат справа
-  const ChatPage({super.key, required this.room, this.embedded = false, this.jumpTo, this.onClose});
+  final SharedIn? share; // прислано из другого приложения («Поделиться»)
+  const ChatPage({super.key, required this.room, this.embedded = false, this.jumpTo, this.onClose, this.share});
   @override
   State<ChatPage> createState() => _ChatPageState();
 }
@@ -162,7 +165,7 @@ class _ChatPageState extends State<ChatPage> {
     _mentionsAtOpen = room.highlightCount;
     openRoomId = room.id;
     clearRoomNotification(room.id);
-    visibility.addListener(_onVisible);
+    attended.addListener(_onVisible);
     Trust.instance.changed.addListener(_onTrust);
     Trust.instance.senderChecks.addListener(_onTrust);
     Reminders.instance.changed.addListener(_onTrust);
@@ -182,6 +185,12 @@ class _ChatPageState extends State<ChatPage> {
     });
     final draft = Drafts.instance.of(room.id);
     if (draft != null) _text.text = draft;
+    // текст и ссылка из «Поделиться» — в поле ввода, к уже набранному
+    final shared = widget.share?.text ?? '';
+    if (shared.isNotEmpty) {
+      _text.text = _text.text.trim().isEmpty ? shared : '${_text.text}\n$shared';
+      Drafts.instance.set(room.id, _text.text);
+    }
     _watchPresence();
     _text.addListener(_onText);
     _syncSub = client.onSync.stream.where((s) => s.rooms?.join?.containsKey(room.id) == true).listen((_) {
@@ -200,6 +209,9 @@ class _ChatPageState extends State<ChatPage> {
     if (tl.events.length < 30) await _more();
     await _findUnread(tl);
     _markRead();
+    if (widget.share?.files.isNotEmpty == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sendShared(widget.share!));
+    }
     final j = widget.jumpTo;
     if (j != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _jumpTo(j));
@@ -215,7 +227,7 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   void _onVisible() {
-    if (!appVisible) return;
+    if (!attended.value) return;
     _markRead();
     clearRoomNotification(room.id);
   }
@@ -230,9 +242,9 @@ class _ChatPageState extends State<ChatPage> {
     _loadingMore = false;
   }
 
-  // отмечаем прочитанным, только когда чат действительно на экране
+  // отмечаем прочитанным, только когда чат на экране и человек рядом (attention.dart)
   void _markRead() {
-    if (!appVisible) return;
+    if (!checkAttention()) return;
     final last = _tl?.events.firstOrNull;
     if (last == null || room.notificationCount == 0 && room.fullyRead == last.eventId) return;
     // без отметок о прочтении для собеседников — только личная (видна лишь своим устройствам)
@@ -288,7 +300,7 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void dispose() {
     if (openRoomId == room.id) openRoomId = null;
-    visibility.removeListener(_onVisible);
+    attended.removeListener(_onVisible);
     Trust.instance.changed.removeListener(_onTrust);
     Trust.instance.senderChecks.removeListener(_onTrust);
     Reminders.instance.changed.removeListener(_onTrust);

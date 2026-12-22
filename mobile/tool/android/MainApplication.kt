@@ -160,6 +160,15 @@ class MainApplication : Application() {
             if (dartReady) channel?.invokeMethod("notificationTap", tap) else pendingTaps.add(tap)
         }
 
+        private val pendingShares = mutableListOf<Map<String, Any>>()
+
+        /** «Поделиться» из другого приложения — в Dart (если Ласточка ещё запускается — после готовности). */
+        fun shared(m: Map<String, Any>) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (dartReady) channel?.invokeMethod("shared", m) else pendingShares.add(m)
+            }
+        }
+
         private var netWatched = false
         private var lastNet: android.net.Network? = null
 
@@ -186,6 +195,8 @@ class MainApplication : Application() {
                 when (call.method) {
                     "ready" -> {
                         dartReady = true
+                        pendingShares.forEach { channel?.invokeMethod("shared", it) }
+                        pendingShares.clear()
                         pendingTaps.forEach { ch.invokeMethod("notificationTap", it) }
                         pendingTaps.clear()
                         if (pendingPush) { pendingPush = false; ch.invokeMethod("push", null) }

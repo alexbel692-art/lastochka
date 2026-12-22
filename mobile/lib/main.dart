@@ -17,7 +17,9 @@ import 'chat/autodelete.dart';
 import 'chat/outbox.dart';
 import 'chat/polls.dart' show startPollCloser;
 import 'chat/drafts.dart';
+import 'chat/share_in.dart' show initShareIn;
 import 'system/appearance.dart';
+import 'system/attention.dart' show startAttention;
 import 'system/diag.dart';
 import 'pages/settings.dart';
 import 'system/lock.dart';
@@ -220,6 +222,8 @@ Future<void> main(List<String> args) async {
   if (hidden) appVisible = false;
   if (!hidden) unawaited(wakeWindowOnStart(restart: args.contains('--restart')));
   startScreenWatch();
+  startAttention();
+  initShareIn();
 }
 
 class LastochkaApp extends StatefulWidget {

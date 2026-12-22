@@ -17,6 +17,8 @@ import 'package:timezone/timezone.dart' as tz;
 import '../main.dart';
 import '../calls/voip.dart' show callActive;
 import '../pages/chat.dart';
+import '../chat/share_in.dart' show SharedIn, onSharedIn;
+import 'attention.dart';
 import 'desktop.dart';
 import 'diag.dart';
 import 'push.dart';
@@ -87,6 +89,8 @@ Future<void> initNotifications() async {
       if (call.method == 'notificationTap' && call.arguments is Map) {
         final m = call.arguments as Map;
         _handle('${m['action'] ?? ''}', '${m['payload'] ?? ''}');
+      } else if (call.method == 'shared') {
+        onSharedIn(call.arguments);
       } else if (call.method == 'push') {
         await onPushWake();
       } else if (call.method == 'pushToken') {
@@ -183,26 +187,26 @@ void _handle(String action, String payload) {
 }
 
 /// Открыть чат из уведомления.
-void openRoom(Room room, {String? jumpTo}) {
+void openRoom(Room room, {String? jumpTo, SharedIn? share}) {
   final nav = navKey.currentState;
   if (nav == null) return;
-  if (openRoomId == room.id && jumpTo == null) return;
+  if (openRoomId == room.id && jumpTo == null && share == null) return;
   // вход ещё не подтверждён — чаты откроются после подтверждения
   if (client.isUnknownSession && client.encryption?.crossSigning.enabled == true) return;
   // во время звонка экран звонка не закрываем (иначе звонок бы оборвался) — чат открывается поверх
   if (callActive.value) {
-    nav.push(MaterialPageRoute(builder: (_) => ChatPage(room: room, jumpTo: jumpTo)));
+    nav.push(MaterialPageRoute(builder: (_) => ChatPage(room: room, jumpTo: jumpTo, share: share)));
     return;
   }
   nav.popUntil((r) => r.isFirst);
-  nav.push(MaterialPageRoute(builder: (_) => ChatPage(room: room, jumpTo: jumpTo)));
+  nav.push(MaterialPageRoute(builder: (_) => ChatPage(room: room, jumpTo: jumpTo, share: share)));
 }
 
 int _idFor(String roomId) => roomId.hashCode & 0x7fffffff;
 
 Future<void> _onEvent(Event e) async {
   final room = e.room;
-  if (appVisible && openRoomId == room.id) return;
+  if (openRoomId == room.id && checkAttention()) return;
   final prefs = await SharedPreferences.getInstance();
   if (prefs.getBool('notify.enabled') == false) return;
   // при включённом код-пароле текст сообщений в уведомлениях не показываем

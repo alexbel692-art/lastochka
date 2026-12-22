@@ -96,9 +96,14 @@ Future<void> forwardEvents(BuildContext context, List<Event> events, Timeline? t
 Future<List<Room>?> pickRooms(BuildContext context, {String title = 'Переслать в…'}) =>
     showDialog<List<Room>>(context: context, builder: (_) => _PickRooms(title: title));
 
+/// Выбрать один чат: нажатие сразу закрывает список.
+Future<Room?> pickRoom(BuildContext context, {required String title}) async =>
+    (await showDialog<List<Room>>(context: context, builder: (_) => _PickRooms(title: title, single: true)))?.firstOrNull;
+
 class _PickRooms extends StatefulWidget {
   final String title;
-  const _PickRooms({this.title = 'Переслать в…'});
+  final bool single;
+  const _PickRooms({this.title = 'Переслать в…', this.single = false});
   @override
   State<_PickRooms> createState() => _PickRoomsState();
 }
@@ -138,10 +143,18 @@ class _PickRoomsState extends State<_PickRooms> {
               itemBuilder: (_, i) {
                 final r = rooms[i];
                 final name = r.getLocalizedDisplayname();
+                final avatar = isSaved(r) ? const SavedAvatar(size: 40) : Avatar(mxc: r.avatar, name: name, size: 40);
+                if (widget.single) {
+                  return ListTile(
+                    leading: avatar,
+                    title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    onTap: () => Navigator.pop(context, [r]),
+                  );
+                }
                 return CheckboxListTile(
                   value: _sel.contains(r.id),
                   onChanged: (v) => setState(() => v == true ? _sel.add(r.id) : _sel.remove(r.id)),
-                  secondary: isSaved(r) ? const SavedAvatar(size: 40) : Avatar(mxc: r.avatar, name: name, size: 40),
+                  secondary: avatar,
                   title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 );
               },
@@ -151,7 +164,7 @@ class _PickRoomsState extends State<_PickRooms> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
-        FilledButton(
+        if (!widget.single) FilledButton(
           onPressed: _sel.isEmpty ? null : () => Navigator.pop(context, client.rooms.where((r) => _sel.contains(r.id)).toList()),
           child: Text(_sel.isEmpty ? 'Отправить' : 'Отправить (${_sel.length})'),
         ),

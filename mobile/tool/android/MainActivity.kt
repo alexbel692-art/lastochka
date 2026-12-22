@@ -24,13 +24,17 @@ class MainActivity : FlutterFragmentActivity() {
         current = this
         applyCallMode()
         applySecure()
-        if (savedInstanceState == null) MainApplication.forwardTap(intent)
+        if (savedInstanceState == null) {
+            MainApplication.forwardTap(intent)
+            ShareIn.take(this, intent)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         MainApplication.forwardTap(intent)
+        ShareIn.take(this, intent)
     }
 
     override fun onResume() {
