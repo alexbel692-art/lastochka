@@ -94,7 +94,7 @@ class _MediaViewerState extends State<_MediaViewer> {
             foregroundColor: Colors.white,
             actions: [
               if (widget.items[_i].messageType == MessageTypes.Image && widget.items[_i].room.canSendDefaultMessages)
-                IconButton(tooltip: 'Рисовать на фото', icon: const Icon(Icons.edit_rounded), onPressed: _draw),
+                IconButton(tooltip: 'Рисовать, подписать, обрезать', icon: const Icon(Icons.edit_rounded), onPressed: _draw),
               IconButton(tooltip: saveMediaLabel, icon: const Icon(Icons.download_rounded), onPressed: () => saveMedia(context, widget.items[_i])),
               IconButton(tooltip: 'Переслать', icon: const Icon(Icons.shortcut_rounded), onPressed: () => forwardEvents(context, [widget.items[_i]], null)),
               const SizedBox(width: 4),
